@@ -51,7 +51,19 @@ internal static partial class Program
         private LegacyCertificate _card = null!, _replacement = null!;
         private byte[] _pdf = [];
         private int _forbidden, _connections;
-        internal string Stage { get; private set; } = "BOOT";
+        private readonly Stopwatch _elapsed = Stopwatch.StartNew();
+        private volatile string _stage = "BOOT";
+
+        // Fixed synthetic stage names and elapsed time only. The watchdog runs off-dispatcher.
+        internal string Stage
+        {
+            get => _stage;
+            private set
+            {
+                _stage = value;
+                Console.WriteLine($"APP_UI_VALIDATION_STAGE {value} elapsedMs={_elapsed.ElapsedMilliseconds}");
+            }
+        }
 
         private string At(string name) => Path.Combine(_folder, name);
 
@@ -87,8 +99,11 @@ internal static partial class Program
 
         private void Fixtures(TrustServices offline)
         {
+            Stage = "FIXTURE_SIGNER";
             var signer = Issue(90, "Review", false);
+            Stage = "FIXTURE_TIMESTAMP";
             var other = Issue(91, "Review", false);
+            Stage = "FIXTURE_PDF";
             var der = signer.Cert.GetEncoded();
             var atr = Hex.Decode("3BDF96008131FE4580738421E0574D44415F415350810F78");
             _card = new LegacyCertificate(Reader.Name, atr, der, null);
@@ -120,6 +135,7 @@ internal static partial class Program
             File.WriteAllText(At("limited.pdf"), "%PDF-1.7\n" + string.Concat(
                 Enumerable.Repeat("1 0 obj <<>> endobj\n", 100_001)), Encoding.ASCII);
 
+            Stage = "FIXTURE_XML";
             File.WriteAllText(At("unsigned.xml"), "<sample/>");
             File.WriteAllBytes(At("payload.bin"), [1, 2, 3, 4]);
             Directory.CreateDirectory(At("other"));
@@ -144,6 +160,7 @@ internal static partial class Program
             try
             {
                 Fixtures(new TrustServices(offline));
+                Stage = "WINDOW";
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 _owner = new Window { Title = "eSemnBun", Width = 790, Height = 690, Content = new Grid() };
                 var started = false;
@@ -596,15 +613,28 @@ internal static partial class Program
             Expect(stamp.StampedPages(2).OrderBy(i => i).SequenceEqual(new[] { 0, 1 }) && stamp.PlaceOn(0).X > stamp.PlaceOn(1).X);
             Stage = "STAMP_SNAPSHOT";
             using var withdrawn = new CancellationTokenSource();
-            await ModalAsync(() => result = DocumentOptionsWindow.EditSnapshot(_owner, "detached.pdf", _pdf, saved,
-                _preferences, withdrawn.Token), async dialog =>
+            await ModalAsync(() =>
             {
+                result = DocumentOptionsWindow.EditSnapshot(_owner, "detached.pdf", _pdf, saved, _preferences, withdrawn.Token);
+                Stage = "STAMP_SNAPSHOT_RETURNED";
+            }, async dialog =>
+            {
+                Stage = "STAMP_SNAPSHOT_PAGE";
                 Expect(One<ComboBox>(dialog, "DocumentFormat").Items.Count == 1);
-                await UntilAsync(() => Find<PdfPreview>(dialog).Any(p => p.IsReady) && One<Button>(dialog, "DocumentApply").IsEnabled);
+                // Keep one combined deadline for the page and the artwork.
+                await UntilAsync(() =>
+                {
+                    if (!Find<PdfPreview>(dialog).Any(p => p.IsReady)) return false;
+                    if (Stage == "STAMP_SNAPSHOT_PAGE") Stage = "STAMP_SNAPSHOT_ARTWORK";
+                    return One<Button>(dialog, "DocumentApply").IsEnabled;
+                });
                 Expect(One<TextBox>(dialog, "DocumentCustomReason").Text == "Reviewed offline");
+                Stage = "STAMP_SNAPSHOT_CANCEL";
                 withdrawn.Cancel();
+                Stage = "STAMP_SNAPSHOT_DISMISS";
                 await UntilAsync(() => !dialog.IsVisible);
             });
+            Stage = "STAMP_SNAPSHOT_PRECANCELLED";
             Expect(result == null && DocumentOptionsWindow.EditSnapshot(_owner, "detached.pdf", _pdf, saved,
                 _preferences, withdrawn.Token) == null);
             Expect(_owner.OwnedWindows.Count == 0);

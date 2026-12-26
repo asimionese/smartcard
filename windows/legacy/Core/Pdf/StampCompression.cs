@@ -10,8 +10,18 @@ internal static class StampCompression
     {
         output.WriteByte(0x78);
         output.WriteByte(0x9c);
-        using (var deflater = new DeflateStream(output, CompressionLevel.Optimal, leaveOpen: true))
+        if (data.Length == 0)
+        {
+            // CLR 4 omits the DEFLATE payload for an empty write. Emit its
+            // canonical final empty block so the RFC 1950 stream stays valid.
+            output.WriteByte(0x03);
+            output.WriteByte(0x00);
+        }
+        else
+        {
+            using var deflater = new DeflateStream(output, CompressionLevel.Optimal, leaveOpen: true);
             deflater.Write(data, 0, data.Length);
+        }
         Span<byte> checksum = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(checksum, Adler32(data));
         output.Write(checksum);

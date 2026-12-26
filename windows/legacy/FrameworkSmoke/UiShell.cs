@@ -118,7 +118,7 @@ namespace MoldSign.Legacy
                             await QueueAsync(input);
                             await GatesAsync(menu, card);
                             await SessionAsync();
-                            Shortcuts();
+                            await ShortcutsAsync();
                             Tray(menu);
                             EndSessionWhileBusy(network);
                             await QuitAsync(menu);
@@ -214,7 +214,7 @@ namespace MoldSign.Legacy
                 var window = _window;
                 Expect(window.TryAcquireReview("browser") && window._busy && !window._sign.Footer.IsEnabled);
                 Expect(!window.TryAcquireReview("mcp") && window._externalOwner == "browser");
-                Expect(!KeyPress(Key.D1) && window._shell.Current == "browser");
+                Expect(!await KeyPressAsync(Key.D1) && window._shell.Current == "browser");
                 var visited = new List<string>();
                 window._shell.Navigated += visited.Add;
                 try
@@ -264,7 +264,7 @@ namespace MoldSign.Legacy
                 try
                 {
                     Send("--verify");
-                    Expect(!window.TryAcquireReview("mcp") && !KeyPress(Key.D1));
+                    Expect(!window.TryAcquireReview("mcp") && !await KeyPressAsync(Key.D1));
                     QuitItem(menu).PerformClick();
                     Expect(!window._quitting && window._activations.Count == 1);
                 }
@@ -319,26 +319,33 @@ namespace MoldSign.Legacy
                 Isolated(window);
             }
 
-            private bool KeyPress(Key key, ModifierKeys modifiers = ModifierKeys.Control)
+            private async Task<bool> KeyPressAsync(Key key, ModifierKeys modifiers = ModifierKeys.Control)
             {
                 var source = PresentationSource.FromVisual(_window) ?? throw new InvalidOperationException();
                 var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key)
                     { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-                _window.HandleShortcut(args, modifiers);
+                await _window.HandleShortcutAsync(args, modifiers);
                 return args.Handled;
             }
 
-            private void Shortcuts()
+            private async Task ShortcutsAsync()
             {
                 Stage = "SHORTCUTS";
-                Expect(!KeyPress(Key.D1, ModifierKeys.None) && !KeyPress(Key.D1, ModifierKeys.Control | ModifierKeys.Shift));
+                var source = PresentationSource.FromVisual(_window) ?? throw new InvalidOperationException();
+                var ignored = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.None)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                var page = _window._shell.Current;
+                _window.RaiseEvent(ignored);
+                Expect(!ignored.Handled && _window._shell.Current == page);
+                Expect(!await KeyPressAsync(Key.D1, ModifierKeys.None));
+                Expect(!await KeyPressAsync(Key.D1, ModifierKeys.Control | ModifierKeys.Shift));
                 Expect(_window._shell.Current == "documents");
-                Expect(KeyPress(Key.D1) && _window._shell.Current == "sign");
-                Expect(KeyPress(Key.NumPad2) && _window._shell.Current == "verify");
-                Expect(KeyPress(Key.D3) && _window._shell.Current == "documents");
-                Expect(KeyPress(Key.NumPad4) && _window._shell.Current == "browser");
-                Expect(KeyPress(Key.D5) && _window._shell.Current == "settings");
-                Expect(KeyPress(Key.L) && _window._shell.Current == "browser");
+                Expect(await KeyPressAsync(Key.D1) && _window._shell.Current == "sign");
+                Expect(await KeyPressAsync(Key.NumPad2) && _window._shell.Current == "verify");
+                Expect(await KeyPressAsync(Key.D3) && _window._shell.Current == "documents");
+                Expect(await KeyPressAsync(Key.NumPad4) && _window._shell.Current == "browser");
+                Expect(await KeyPressAsync(Key.D5) && _window._shell.Current == "settings");
+                Expect(await KeyPressAsync(Key.L) && _window._shell.Current == "browser");
             }
 
             private static Forms.MenuItem QuitItem(Forms.ContextMenu menu) =>

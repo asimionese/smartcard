@@ -551,9 +551,9 @@ internal sealed partial class MainWindow : Window
         });
     }
 
-    private void Shortcut(object sender, KeyEventArgs e) => HandleShortcut(e, Keyboard.Modifiers);
+    private async void Shortcut(object sender, KeyEventArgs e) => await HandleShortcutAsync(e, Keyboard.Modifiers);
 
-    private async void HandleShortcut(KeyEventArgs e, ModifierKeys modifiers)
+    private async Task HandleShortcutAsync(KeyEventArgs e, ModifierKeys modifiers)
     {
         if (_busy || _approving || _quitting || e.IsRepeat || modifiers != ModifierKeys.Control) return;
         var page = e.Key switch

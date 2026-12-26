@@ -8,7 +8,6 @@ using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Math;
@@ -24,9 +23,14 @@ internal static partial class Program
     private static (AsymmetricCipherKeyPair Key, X509Certificate Cert) Issue(int serial, string name, bool ca,
         (AsymmetricCipherKeyPair Key, X509Certificate Cert)? parent = null, string? dns = null)
     {
-        var generator = new RsaKeyPairGenerator();
-        generator.Init(new KeyGenerationParameters(new SecureRandom(), 2048));
-        var key = generator.GenerateKeyPair();
+        // Each fixture gets a fresh ephemeral key from the explicit Windows software provider.
+        var parameters = new CspParameters(24, "Microsoft Enhanced RSA and AES Cryptographic Provider")
+        {
+            Flags = CspProviderFlags.CreateEphemeralKey | CspProviderFlags.NoPrompt
+        };
+        using var rsa = new RSACryptoServiceProvider(2048, parameters);
+        Require(rsa.KeySize == 2048, "fixture RSA key size");
+        var key = DotNetUtilities.GetRsaKeyPair(rsa);
         var subject = new X509Name("CN=Fixture " + name);
         var cert = new X509V3CertificateGenerator();
         cert.SetSerialNumber(BigInteger.ValueOf(serial));
