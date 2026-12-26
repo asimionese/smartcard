@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 
 namespace MoldSign.Legacy;
 
@@ -7,8 +6,14 @@ namespace MoldSign.Legacy;
 // same bytes selected for signing and neither runs actions nor opens paths from the PDF.
 internal static class Pdfium
 {
+    // The original DLLs have zeroed checksum and security fields. Their release
+    // hashes also pin the normalized PE bodies recorded by Installer/seal.py.
+    private const int X86Length = 7_274_496, X64Length = 7_876_608;
     private const string X86 = "1b6527cd7a9d07bf50489369434ab2bc70b4a71a5a046a781256562700d1a5c3";
     private const string X64 = "1e87882fd4e480fc1ced12d6fb5c1b39f0d920f00a228832422cc8bbc128cb8f";
+
+    internal static void VerifyImage(Stream file, bool x64) =>
+        PdfiumImagePin.Verify(file, x64, x64 ? X64Length : X86Length, x64 ? X64 : X86);
 
     internal static void Render(byte[] pdf, int index, BinaryWriter output)
     {
@@ -24,10 +29,7 @@ internal static class Pdfium
         // working-directory or machine-wide PDFium discovery. On older systems
         // without LOAD_LIBRARY_SEARCH_SYSTEM32, fail closed.
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var sha = SHA256.Create();
-        var digest = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
-        if (!digest.Equals(IntPtr.Size == 8 ? X64 : X86, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException();
+        VerifyImage(file, IntPtr.Size == 8);
         var library = Require(LoadLibraryExW(path, IntPtr.Zero, 0x800));
         try
         {

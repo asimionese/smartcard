@@ -29,7 +29,8 @@
     <Compile Include="$(Fixtures)/IdentityDocumentTests.cs;$(Fixtures)/IdentityDocumentIntegrityTests.cs" />
     <Compile Include="$(Fixtures)/IdentityPreviewVectorTests.cs;$(Fixtures)/PortraitPageTests.cs" />
     <Compile Include="$(Fixtures)/IdentityEntryTests.cs" />
-    <!-- The preview request frame is portable; test the production helper itself. -->
+    <!-- Exercise the production preview helpers without loading a native library. -->
+    <Compile Include="../App/Preview/PdfiumImagePin.cs" Link="App/Preview/PdfiumImagePin.cs" />
     <Compile Include="../App/Preview/PdfPreviewFrame.cs" Link="App/Preview/PdfPreviewFrame.cs" />
   </ItemGroup>
 </Project>
