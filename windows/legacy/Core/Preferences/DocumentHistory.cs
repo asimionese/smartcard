@@ -27,6 +27,8 @@ public sealed class DocumentHistory
     private readonly Func<byte[], byte[]> _protect;
     private readonly Func<byte[], byte[]> _unprotect;
     private readonly Snapshot? _memory;
+    private readonly Func<string, string?> _identifyOutput;
+    private readonly Func<string, string, bool> _deleteOutput;
 
     private sealed class Snapshot
     {
@@ -41,11 +43,14 @@ public sealed class DocumentHistory
 
     private DocumentHistory(Snapshot memory) : this(null, data => data, data => data) => _memory = memory;
 
-    internal DocumentHistory(string? folder, Func<byte[], byte[]> protect, Func<byte[], byte[]> unprotect)
+    internal DocumentHistory(string? folder, Func<byte[], byte[]> protect, Func<byte[], byte[]> unprotect,
+        Func<string, string?>? identifyOutput = null, Func<string, string, bool>? deleteOutput = null)
     {
         _folder = string.IsNullOrWhiteSpace(folder) ? null : Path.GetFullPath(folder);
         _protect = protect;
         _unprotect = unprotect;
+        _identifyOutput = identifyOutput ?? DocumentOutput.Identity;
+        _deleteOutput = deleteOutput ?? DocumentOutput.Delete;
     }
 
     private static string? DefaultFolder()
@@ -95,7 +100,7 @@ public sealed class DocumentHistory
             var entry = new DocumentEntry(Guid.NewGuid(), input, output, FormatName(format),
                 OutcomeName(outcome), DateTimeOffset.UtcNow)
             {
-                FileIdentity = _memory is null && output != null ? DocumentOutput.Identity(output) : null
+                FileIdentity = _memory is null && output != null ? _identifyOutput(output) : null
             };
             return Change(state =>
             {
@@ -130,7 +135,7 @@ public sealed class DocumentHistory
     {
         var item = state.Saved.FirstOrDefault(entry => entry.Id == id);
         if (item?.OutputPath is not { } path || item.FileIdentity is not { } identity ||
-            !DocumentOutput.Delete(path, identity)) return false;
+            !_deleteOutput(path, identity)) return false;
         state.Saved.Remove(item);
         return true;
     });

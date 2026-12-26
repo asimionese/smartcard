@@ -375,6 +375,8 @@ jobs:
             Measure-Coverage "app-ui-documents-$arch" ('"' + $smoke + '" --app-ui-documents') @('MoldSign.Legacy.FrameworkSmoke.exe') @('windows/legacy/App') 'APP_UI_DOCUMENTS PASS PASSWORD RECIPIENT OUTPUT_GUARDS IDENTITY PHOTO CANCEL'
             Measure-Coverage "app-ui-services-$arch" ('"' + $smoke + '" --app-ui-services') @('MoldSign.Legacy.FrameworkSmoke.exe') @('windows/legacy/App') 'APP_UI_SERVICES PASS PHONE MCP_SETTINGS MCP_REVIEW'
             Measure-Coverage "app-ui-security-$arch" ('"' + $smoke + '" --app-ui-security') @('MoldSign.Legacy.FrameworkSmoke.exe') @('windows/legacy/App') 'APP_UI_SECURITY PASS APPROVAL TRUST SAVED DETAILS CHANGE_CANCEL STATUS_REFUSAL'
+            Measure-Coverage "app-ui-shell-$arch" ('"' + $smoke + '" --app-ui-shell') @('MoldSign.Legacy.FrameworkSmoke.exe') @('windows/legacy/App') 'APP_UI_SHELL PASS ACTIVATION QUEUE MODAL SESSION SHORTCUTS TRAY QUIT'
+            Measure-Coverage "app-ui-validation-$arch" ('"' + $smoke + '" --app-ui-validation') @('MoldSign.Legacy.FrameworkSmoke.exe') @('windows/legacy/App') 'APP_UI_VALIDATION PASS PDF XML STAMP SAVED_CARDS RECIPIENT'
             Measure-Coverage "cli-$arch" ('"' + $cli + '" help') @('esemnbun.exe') @('windows/legacy/Cli')
           }
           & $collector merge @inputs -f xml -o $report

@@ -307,13 +307,15 @@ public sealed partial class LegacyBridgeHost : IDisposable
                 using var network = client.GetStream();
                 using var stream = secure ? identity.Accept(network) : network;
                 var headers = new Dictionary<string, string>();
+                RequestFrame? frame = null;
                 try
                 {
-                    var request = BridgeWire.ReadHead(stream);
-                    Dispatch(stream, request, secure, deadline, headers);
+                    frame = new RequestFrame(stream, BridgeWire.ReadHead(stream));
+                    Dispatch(frame, secure, deadline, headers);
                 }
                 catch (BridgeSizeException) { BridgeWire.Write(stream, 413, headers); }
                 catch (InvalidDataException) { BridgeWire.Write(stream, 400, headers); }
+                frame?.DiscardAfterReply(client);
             }
             catch (Exception) { } // Closed sockets and TLS failures expose no request data.
             finally
@@ -323,8 +325,47 @@ public sealed partial class LegacyBridgeHost : IDisposable
             }
         }
 
-        private void Dispatch(Stream stream, BridgeRequest request, bool secure, Timer deadline, Dictionary<string, string> headers)
+        private sealed class RequestFrame(Stream stream, BridgeRequest head)
         {
+            internal readonly Stream Stream = stream;
+            internal readonly BridgeRequest Head = head;
+            private int _remaining = head.BodyLength;
+
+            internal void ReadBody(byte[] bytes)
+            {
+                while (_remaining > 0)
+                {
+                    var count = Stream.Read(bytes, bytes.Length - _remaining, _remaining);
+                    if (count == 0) throw new EndOfStreamException();
+                    _remaining -= count;
+                }
+            }
+
+            // Closing with unread POST bytes can reset the connection and lose a refusal.
+            // After flushing the final reply, discard only the validated remainder. Never
+            // solicit, parse or dispatch these bytes. Keep the original deadline active.
+            internal void DiscardAfterReply(TcpClient client)
+            {
+                if (_remaining == 0) return;
+                using var limit = new Timer(_ => client.Close(), null, 1000, Timeout.Infinite);
+                var buffer = new byte[Math.Min(8192, _remaining)];
+                try
+                {
+                    while (_remaining > 0)
+                    {
+                        var count = Stream.Read(buffer, 0, Math.Min(buffer.Length, _remaining));
+                        if (count == 0) break;
+                        _remaining -= count;
+                    }
+                }
+                finally { Clear(buffer); }
+            }
+        }
+
+        private void Dispatch(RequestFrame frame, bool secure, Timer deadline, Dictionary<string, string> headers)
+        {
+            var stream = frame.Stream;
+            var request = frame.Head;
             if (!Valid) { BridgeWire.Write(stream, 503, headers); return; }
             var port = secure ? HttpsPort : HttpPort;
             var authority = (secure ? LegacyBridgeIdentity.Host : "127.0.0.1") + ":" + port;
@@ -375,7 +416,7 @@ public sealed partial class LegacyBridgeHost : IDisposable
             else if (request.Method == "GET" && request.Path is "/certificates" or "/certificates/")
                 ListCards(stream, scope, headers, grant);
             else if (request.Method == "POST" && request.Path is "/sign/data" or "/sign/pdf" or "/sign/file")
-                Submit(stream, request, scope, fileRoute ? NativeRequester : origin ?? "localhost",
+                Submit(frame, scope, fileRoute ? NativeRequester : origin ?? "localhost",
                     (secure ? "https://" : "http://") + authority, headers, fileRoute ? grant : null);
             else if (request.Method == "GET" && (fileRoute || request.Path.StartsWith(PollPrefix, StringComparison.Ordinal)))
             {
@@ -422,9 +463,11 @@ public sealed partial class LegacyBridgeHost : IDisposable
             finally { Clear(body); }
         }
 
-        private void Submit(Stream stream, BridgeRequest request, string scope, string origin,
+        private void Submit(RequestFrame frame, string scope, string origin,
             string endpoint, Dictionary<string, string> headers, NativeGrant? grant)
         {
+            var stream = frame.Stream;
+            var request = frame.Head;
             Offer? offer;
             lock (_gate)
             {
@@ -454,12 +497,7 @@ public sealed partial class LegacyBridgeHost : IDisposable
                 var bytes = new byte[request.BodyLength];
                 try
                 {
-                    for (int offset = 0; offset < bytes.Length;)
-                    {
-                        var count = stream.Read(bytes, offset, bytes.Length - offset);
-                        if (count == 0) throw new EndOfStreamException();
-                        offset += count;
-                    }
+                    frame.ReadBody(bytes);
                     request.Headers.TryGetValue("Content-Type", out var contentType);
                     if (grant != null)
                     {

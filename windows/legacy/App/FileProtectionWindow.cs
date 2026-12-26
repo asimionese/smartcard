@@ -18,9 +18,10 @@ namespace MoldSign.Legacy;
 internal static class FileProtectionWindow
 {
     internal static void Show(Window owner, string path, LegacySigningService service, Func<LegacyCertificate?> selected,
-        Func<bool, string?>? pickPath = null, Func<string, string, string?>? savePath = null)
+        Func<bool, string?>? pickPath = null, Func<string, string, string?>? savePath = null,
+        Func<LegacyCertificate, CertificateRecipientPolicy, IReadOnlyList<CardEncryptionIdentity>>? readPublicKeys = null)
     {
-        var dialog = new Dialog(owner, service, selected, pickPath, savePath);
+        var dialog = new Dialog(owner, service, selected, pickPath, savePath, readPublicKeys ?? service.EncryptionIdentities);
         try { dialog.Open(path); }
         finally { dialog.Clear(); }
     }
@@ -29,6 +30,8 @@ internal static class FileProtectionWindow
     {
         private readonly LegacySigningService _service;
         private readonly Func<LegacyCertificate?> _selected;
+        // Discovery returns public metadata only. Decryption always rechecks the live key through the service.
+        private readonly Func<LegacyCertificate, CertificateRecipientPolicy, IReadOnlyList<CardEncryptionIdentity>> _readPublicKeys;
         private readonly Func<bool, string?>? _pickPath;
         private readonly Func<string, string, string?>? _savePath;
         private readonly StackPanel _form = new();
@@ -62,9 +65,11 @@ internal static class FileProtectionWindow
             ? CertificateRecipientPolicy.CardPublicKey : CertificateRecipientPolicy.EncryptionCertificate;
 
         internal Dialog(Window owner, LegacySigningService service, Func<LegacyCertificate?> selected,
-            Func<bool, string?>? pickPath, Func<string, string, string?>? savePath)
+            Func<bool, string?>? pickPath, Func<string, string, string?>? savePath,
+            Func<LegacyCertificate, CertificateRecipientPolicy, IReadOnlyList<CardEncryptionIdentity>> readPublicKeys)
         {
             _service = service;
+            _readPublicKeys = readPublicKeys;
             _selected = selected;
             _pickPath = pickPath;
             _savePath = savePath;
@@ -371,7 +376,7 @@ internal static class FileProtectionWindow
             Busy(true);
             try
             {
-                var choices = await Task.Run(() => _service.EncryptionIdentities(card, policy));
+                var choices = await Task.Run(() => _readPublicKeys(card, policy));
                 if (!StillSelected(card) || choices.Count == 0) { Error(Get("protect_no_key")); return; }
                 _card = card;
                 foreach (var identity in choices)

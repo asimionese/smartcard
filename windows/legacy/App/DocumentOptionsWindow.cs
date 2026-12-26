@@ -15,6 +15,7 @@ internal sealed class DocumentOptionsWindow : Window
 {
     private readonly string _path;
     private readonly byte[]? _snapshot;
+    private readonly Func<string?>? _pickPicture;
     private readonly LegacySignatureFormat[] _formats;
     private readonly ComboBox _format = Ui.Selector(Get("file_signing_type"));
     private readonly ComboBox _packaging = Ui.Selector(Get("SignPackaging.Header"));
@@ -46,9 +47,10 @@ internal sealed class DocumentOptionsWindow : Window
     private int _revision;
     private bool _sampleReady, _sampleFailed;
 
-    internal static LegacySigningOptions? Edit(Window owner, string path, LegacySigningOptions current, AppPreferences prefs)
+    internal static LegacySigningOptions? Edit(Window owner, string path, LegacySigningOptions current, AppPreferences prefs,
+        Func<string?>? pickPicture = null)
     {
-        var dialog = new DocumentOptionsWindow(owner, path, current, prefs);
+        var dialog = new DocumentOptionsWindow(owner, path, current, prefs, pickPicture: pickPicture);
         return dialog.ShowDialog() == true ? dialog._result : null;
     }
 
@@ -57,18 +59,25 @@ internal sealed class DocumentOptionsWindow : Window
     internal static LegacySigningOptions? EditSnapshot(Window owner, string name, byte[] snapshot,
         LegacySigningOptions current, AppPreferences prefs, CancellationToken cancellation)
     {
+        if (cancellation.IsCancellationRequested) return null;
         var dialog = new DocumentOptionsWindow(owner, name, current, prefs, snapshot);
         using var stop = cancellation.Register(() => dialog.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (dialog.IsVisible) dialog.DialogResult = false;
         })));
-        if (cancellation.IsCancellationRequested) return null;
+        if (cancellation.IsCancellationRequested)
+        {
+            // Cancellation during construction must also release the unshown owned window.
+            dialog.Close();
+            return null;
+        }
         return dialog.ShowDialog() == true && !cancellation.IsCancellationRequested ? dialog._result : null;
     }
 
     private DocumentOptionsWindow(Window owner, string path, LegacySigningOptions current, AppPreferences prefs,
-        byte[]? snapshot = null)
+        byte[]? snapshot = null, Func<string?>? pickPicture = null)
     {
+        _pickPicture = pickPicture;
         _path = path;
         _snapshot = snapshot;
         Owner = owner;
@@ -504,8 +513,8 @@ internal sealed class DocumentOptionsWindow : Window
             Title = Get("Stamp_PictureChoose"), CheckFileExists = true, Multiselect = false,
             Filter = "SVG, PNG, JPEG|*.svg;*.png;*.jpg;*.jpeg", DereferenceLinks = false
         };
-        if (picker.ShowDialog(this) != true) return;
-        var path = picker.FileName;
+        var path = _pickPicture != null ? _pickPicture() : picker.ShowDialog(this) == true ? picker.FileName : null;
+        if (path == null) return;
         _choosing = true;
         _choose.IsEnabled = false;
         _customEmblem = null;

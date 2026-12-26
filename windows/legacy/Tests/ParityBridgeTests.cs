@@ -179,6 +179,34 @@ public sealed partial class ParityBridgeTests : IDisposable
     }
 
     [Fact]
+    public async Task Forbidden_POST_replies_before_the_body_finishes_without_resetting_the_socket()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var client = new TcpClient { SendBufferSize = 8192, NoDelay = true };
+        await client.ConnectAsync(IPAddress.Loopback, _host.HttpPort, limit.Token);
+        using var wire = client.GetStream();
+        using var reply = new StreamReader(wire, Encoding.ASCII, false, 1024, leaveOpen: true);
+        // Hold back the tail of a fragmented upload. The bridge must refuse from the headers,
+        // then discard in-flight bytes without dispatching them or losing the reply to a reset.
+        var tail = new byte[256 * 1024];
+        var head = $"POST /sign/data HTTP/1.1\r\nHost: 127.0.0.1:{_host.HttpPort}\r\n" +
+            $"Origin: {Blocked}\r\nmoldSign: DesktopSuiteClient\r\nContent-Length: {tail.Length + 1}\r\n\r\nx";
+        await wire.WriteAsync(Encoding.ASCII.GetBytes(head), limit.Token);
+        Assert.Equal("HTTP/1.1 403 Forbidden", await reply.ReadLineAsync(limit.Token));
+        while (true)
+        {
+            var field = await reply.ReadLineAsync(limit.Token);
+            Assert.NotNull(field);
+            if (field.Length == 0) break;
+            Assert.DoesNotContain("Access-Control-", field, StringComparison.OrdinalIgnoreCase);
+        }
+        await wire.WriteAsync(tail, limit.Token);
+        Assert.Null(await reply.ReadLineAsync(limit.Token));
+        Assert.Equal(0, _discoveries + _approvals + _pki.TimestampRequests);
+        Assert.Empty(_tokens);
+    }
+
+    [Fact]
     public async Task Browser_preflight_uses_the_exact_vendor_origins_and_bound_host()
     {
         var sign = Endpoint(false, "/sign/data");

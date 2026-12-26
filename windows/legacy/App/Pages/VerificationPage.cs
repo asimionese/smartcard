@@ -28,10 +28,13 @@ internal sealed class VerificationPage : StackPanel
     private readonly Grid _compact;
     private readonly Action<string, IReadOnlyList<VerificationReport>>? _verified;
     private readonly SemaphoreSlim _worker = new(1, 1);
+    private readonly Func<bool, string[]?>? _chooseFiles;
 
-    internal VerificationPage(Action<string, IReadOnlyList<VerificationReport>>? verified = null)
+    internal VerificationPage(Action<string, IReadOnlyList<VerificationReport>>? verified = null,
+        Func<bool, string[]?>? chooseFiles = null)
     {
         _verified = verified;
+        _chooseFiles = chooseFiles;
         var clear = Ui.Button("Șterge rezultatele", Clear);
         AutomationProperties.SetAutomationId(clear, "VerifyClearResults");
         _drop = Ui.DropZone("Trage documentele aici", "Alege un PDF semnat sau o semnătură XML. Pentru o semnătură separată, adaugă și documentele originale.", "Alege fișiere…",
@@ -83,9 +86,11 @@ internal sealed class VerificationPage : StackPanel
         };
         try
         {
-            if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
-            if (xml is null) { OpenFiles(picker.FileNames); return; }
-            var next = xml.Originals.Concat(picker.FileNames.Select(Path.GetFullPath)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var paths = _chooseFiles != null ? _chooseFiles(xml != null) :
+                picker.ShowDialog(Window.GetWindow(this)) == true ? picker.FileNames : null;
+            if (paths == null) return;
+            if (xml is null) { OpenFiles(paths); return; }
+            var next = xml.Originals.Concat(paths.Select(Path.GetFullPath)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (!next.All(LocalPath)) { OpenError(); return; }
             if (next.Contains(xml.Path, StringComparer.OrdinalIgnoreCase) ||
                 next.GroupBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))

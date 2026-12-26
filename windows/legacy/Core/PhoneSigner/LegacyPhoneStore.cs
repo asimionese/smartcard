@@ -11,14 +11,23 @@ internal sealed class LegacyPhoneStore : IPhoneSignerStore
 {
     private const int MaxStore = 1024 * 1024;
     private readonly string _folder;
+    private readonly Func<string, byte[], bool, byte[]> _protect;
     internal bool Verified { get; }
     private PhoneSignerIdentityKey? _identity;
     private IReadOnlyList<PhoneSignerPeer> _peers = [];
 
-    public LegacyPhoneStore()
+    public LegacyPhoneStore() : this(DefaultFolder(), Protect) { }
+
+    private static string DefaultFolder()
     {
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        _folder = string.IsNullOrWhiteSpace(local) ? "" : Path.Combine(local, "MoldSign", "Legacy", "PhoneSigner");
+        return string.IsNullOrWhiteSpace(local) ? "" : Path.Combine(local, "MoldSign", "Legacy", "PhoneSigner");
+    }
+
+    internal LegacyPhoneStore(string folder, Func<string, byte[], bool, byte[]> protect)
+    {
+        _folder = folder;
+        _protect = protect;
         try
         {
             var data = Read("pairings");
@@ -154,13 +163,13 @@ internal sealed class LegacyPhoneStore : IPhoneSignerStore
         using var reader = new BinaryReader(stream);
         var bytes = reader.ReadBytes((int)length);
         if (bytes.Length != length) throw new EndOfStreamException();
-        return Protect(name, bytes, false);
+        return _protect(name, bytes, false);
     }
 
     private void Write(string name, byte[] data, bool replace)
     {
         if (_folder.Length == 0 || data.Length > MaxStore) throw new IOException();
-        var bytes = Protect(name, data, true);
+        var bytes = _protect(name, data, true);
         if (bytes.Length > MaxStore) throw new IOException();
         Directory.CreateDirectory(_folder);
         CheckDirectory();

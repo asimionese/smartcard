@@ -15,7 +15,7 @@ using static MoldSign.Legacy.TextCatalog;
 
 namespace MoldSign.Legacy;
 
-internal sealed class MainWindow : Window
+internal sealed partial class MainWindow : Window
 {
     [STAThread]
     private static void Main()
@@ -239,9 +239,11 @@ internal sealed class MainWindow : Window
 
     private bool BeginExternalReview() => BeginExternalReview("mcp");
 
-    private bool BeginExternalReview(string source)
+    private bool BeginExternalReview(string source) => !_preview && TryAcquireReview(source);
+
+    private bool TryAcquireReview(string source)
     {
-        if (_preview || _sessionLocked || _quitting || _closed || _busy || _approving ||
+        if (_sessionLocked || _quitting || _closed || _busy || _approving ||
             _externalOwner != null || !IsEnabled || OwnedWindows.Count != 0 || ComponentDispatcher.IsThreadModal)
             return false;
         Reveal();
@@ -265,7 +267,12 @@ internal sealed class MainWindow : Window
 
     private void HandleActivation(ActivationRequest request)
     {
-        if (_preview || _closed || _quitting || request.Action == ActivationAction.Autostart) return;
+        if (!_preview) DispatchActivation(request);
+    }
+
+    private void DispatchActivation(ActivationRequest request)
+    {
+        if (_closed || _quitting || request.Action == ActivationAction.Autostart) return;
         if (request.Action == ActivationAction.Card)
         {
             // The optional companion reports an insertion without a reader name.
@@ -544,9 +551,11 @@ internal sealed class MainWindow : Window
         });
     }
 
-    private async void Shortcut(object sender, KeyEventArgs e)
+    private void Shortcut(object sender, KeyEventArgs e) => HandleShortcut(e, Keyboard.Modifiers);
+
+    private async void HandleShortcut(KeyEventArgs e, ModifierKeys modifiers)
     {
-        if (_busy || _approving || _quitting || e.IsRepeat || Keyboard.Modifiers != ModifierKeys.Control) return;
+        if (_busy || _approving || _quitting || e.IsRepeat || modifiers != ModifierKeys.Control) return;
         var page = e.Key switch
         {
             Key.D1 or Key.NumPad1 => "sign",
@@ -620,6 +629,12 @@ internal sealed class MainWindow : Window
     {
         if (_tray == null) return;
         var previous = _tray.ContextMenu;
+        _tray.ContextMenu = BuildTrayMenu();
+        previous?.Dispose();
+    }
+
+    private Forms.ContextMenu BuildTrayMenu()
+    {
         var menu = new Forms.ContextMenu();
         void Section(string label, string page) =>
             menu.MenuItems.Add(Get(label), (_, _) => Reveal(page));
@@ -647,8 +662,7 @@ internal sealed class MainWindow : Window
             if (_busy) Reveal();
             Close();
         });
-        _tray.ContextMenu = menu;
-        previous?.Dispose();
+        return menu;
     }
 
     private void DisposeTray()
@@ -687,9 +701,12 @@ internal sealed class MainWindow : Window
     }
 
     private void OnClosingWindow(object? sender, CancelEventArgs e)
+        => CloseOrHide(e, !_preview && _tray?.Visible == true);
+
+    private void CloseOrHide(CancelEventArgs e, bool hasVisibleTray)
     {
         if (_endingSession) return;
-        if (!_preview && !_quitting && _tray?.Visible == true)
+        if (!_quitting && hasVisibleTray)
         {
             e.Cancel = true;
             Hide();
