@@ -261,7 +261,7 @@ public final class SigningService: @unchecked Sendable {
     }
 
     private static func supportedToken(atr: Data?) -> TokenFamily? {
-        if atr == EPass2003Channel.atr { return .ePass2003 }
+        if EPass2003Channel.supports(atr: atr) { return .ePass2003 }
         if IDPrimeCard.matches(atr) { return .idPrime }
         if let family = TokenRecognizer.family(atr: atr), family.usesInstalledClient { return family }
         return nil
@@ -349,7 +349,11 @@ public final class SigningService: @unchecked Sendable {
         defer { cardLock.unlock() }
         let transport = try PCSCTransport(readerName: reader, exclusive: !family.usesInstalledClient)
         defer { transport.disconnect() }
-        guard Self.supportedToken(atr: transport.atr) == family else { throw CardError.cardChanged }
+        guard Self.supportedToken(atr: transport.atr) == family else {
+            // Same product, another generation: nothing changed in the reader, the driver does not support it.
+            if TokenRecognizer.family(atr: transport.atr) == family { throw UnsupportedTokenError(family: family) }
+            throw CardError.cardChanged
+        }
         transport.unpowerOnDisconnect = !family.usesInstalledClient
         return try body(trustedToken(family, on: transport))
     }
