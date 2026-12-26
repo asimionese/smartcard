@@ -127,7 +127,7 @@ public sealed class DocumentHistoryPersistenceTests
             "same" => input,
             "extension" => Path.Combine(files.DirectoryPath, "output.exe"),
             "control" => input + "\n.pdf",
-            _ => new string('a', 4097) + ".pdf"
+            _ => new string('a', 4093) + ".pdf"
         };
         Assert.False(history.Record(input, output, "PDF", "Semnat"));
         Assert.False(Directory.Exists(folder));
@@ -181,9 +181,21 @@ public sealed class DocumentHistoryPersistenceTests
         Assert.Single(History(folder, protection).Entries());
         original[^1] ^= 1; File.WriteAllBytes(path, original);
         Assert.False(history.TryRead(true, out var saved)); Assert.Empty(saved);
-        Assert.False(history.ForgetOutput(Guid.NewGuid()));
+        Assert.False(history.RemoveHistory());
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.Equal(new[] { "documents.v1", "writer.lock" }, Directory.GetFiles(folder).Select(Path.GetFileName).Order().ToArray());
+    }
+
+    [Fact]
+    public void A_save_failing_after_the_temporary_file_exists_removes_it()
+    {
+        using var files = new TestFiles(); var protection = new PersistenceFixture();
+        var folder = Store(files); var path = Path.Combine(folder, "documents.v1");
+        var raced = new DocumentHistory(folder,
+            data => { Directory.CreateDirectory(path); return protection.Seal(data); }, protection.Open);
+        Assert.False(raced.Record(Path.Combine(files.DirectoryPath, "input.pdf"), null, "PDF", "Valid"));
+        Assert.True(Directory.Exists(path));
+        Assert.Equal("writer.lock", Path.GetFileName(Assert.Single(Directory.GetFiles(folder))));
     }
 
     [Theory]
@@ -210,6 +222,10 @@ public sealed class DocumentHistoryPersistenceTests
         var input = Path.Combine(files.DirectoryPath, "input.pdf");
         Assert.False(History(link, protection).Record(input, null, "PDF", "Valid"));
         Assert.Empty(Directory.GetFiles(target));
+        File.WriteAllBytes(Path.Combine(target, "documents.v1"),
+            protection.Seal(PersistenceFixture.Binary(w => { w.Write(1); w.Write(0); w.Write(0); })));
+        Assert.True(History(target, protection).TryRead(false, out _));
+        Assert.False(History(link, protection).TryRead(false, out _));
         var folder = Store(files); Directory.CreateDirectory(folder);
         var preserved = files.Write("preserved", protection.Seal(PersistenceFixture.Binary(w => { w.Write(1); w.Write(0); w.Write(0); })));
         var before = File.ReadAllBytes(preserved);

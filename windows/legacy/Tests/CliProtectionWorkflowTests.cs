@@ -77,6 +77,8 @@ public sealed class CliProtectionWorkflowTests
         Assert.Equal(1, CliApp.Run(["encryption-certs", "--card", new string('0', 64), "--out", missing], host.Value(service: rig.Service)));
         Assert.False(File.Exists(missing));
         var connections = rig.Cards.Count;
+        Assert.Equal(1, CliApp.Run(["encryption-certs", "--card", Fingerprint[..^1], "--out", missing], host.Value(service: rig.Service)));
+        Assert.False(File.Exists(missing)); Assert.Equal(connections, rig.Cards.Count);
         Assert.Equal(1, CliApp.Run(["encryption-certs", "--card", Fingerprint, "--out", export], host.Value(service: rig.Service)));
         Assert.Equal(connections, rig.Cards.Count); Assert.Equal(Vector("test-recipient.der"), File.ReadAllBytes(export));
         Assert.Equal(0, rig.Commands(0x20) + rig.Commands(0x2a)); rig.NoSigning();
@@ -149,6 +151,12 @@ public sealed class CliProtectionWorkflowTests
         var output = Path.Combine(files.DirectoryPath, "restored.bin");
         var fingerprint = issue == "unmatched" ? new string('0', 64) : Fingerprint;
         Assert.Equal(1, CliApp.Run(["decrypt", input, output, "--card", fingerprint, "--pin-stdin"], host.Value(issue switch { "short" => "123\n", "unmatched" => SyntheticPin + "\n", _ => "\n" }, service: rig.Service)));
+        Assert.Contains(issue switch
+        {
+            "empty" => "No decryption PIN supplied",
+            "short" => "No PIN command was sent",
+            _ => "card or certificate changed"
+        }, host.Error.ToString());
         Assert.False(File.Exists(output)); Assert.Equal(0, rig.Commands(0x20) + rig.Commands(0x2a));
         Assert.DoesNotContain("MSIGN_PIN", host.EnvironmentReads); Assert.Empty(host.Prompts); rig.NoSigning(); host.NoPhysicalAccess();
     }
@@ -159,6 +167,9 @@ public sealed class CliProtectionWorkflowTests
         using var files = new TestFiles(); var host = new RemainingCliHost();
         var remove = files.Write("remove.bin", "synthetic disposable"u8.ToArray());
         var keep = files.Write("keep.bin", "unrelated"u8.ToArray());
+        Assert.Equal(1, CliApp.Run(["remove-file", remove], host.Value()));
+        Assert.True(File.Exists(remove)); Assert.Equal("synthetic disposable", File.ReadAllText(remove));
+        Assert.Contains("--confirm-removal", host.Error.ToString());
         var exit = CliApp.Run(["remove-file", remove, "--confirm-removal", "--verbose"], host.Value());
         if (OperatingSystem.IsWindows())
         {

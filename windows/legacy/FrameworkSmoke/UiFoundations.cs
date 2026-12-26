@@ -111,6 +111,8 @@ internal static partial class Program
                 Expect(written.CanWrite && written.Position == written.Length);
                 var actual = written.ToArray();
                 Console.WriteLine("APP_UI_FOUNDATIONS SYNTHETIC_ZLIB " + example.Name + " encoded_length=" + actual.Length);
+                Stage = "ZLIB_" + example.Name + "_ENCODED_GOLDEN";
+                Expect(example.Plain.Length != 0 || actual.SequenceEqual(example.Encoded));
                 Stage = "ZLIB_" + example.Name + "_ENCODED_INFLATE";
                 Expect(InflatePayload(actual).SequenceEqual(example.Plain));
                 Stage = "ZLIB_" + example.Name + "_ENCODED_CHECKSUM";

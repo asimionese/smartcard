@@ -23,7 +23,8 @@ public sealed class CliStampAdmissionTests
         Assert.True(place.X >= 0 && place.Y >= 0 && place.Width > 0 && place.Height > 0);
         Assert.True(place.X + place.Width <= 1.000001 && place.Y + place.Height <= 1.000001);
         Assert.Equal(2.5, place.Width * width / (place.Height * height), 10);
-        if (width > height) Assert.True(place.Y < .72); else Assert.Equal(.72, place.Y);
+        if (width > height) Assert.True(place.Y < .72 && place.Y >= (1 - place.Height) / 2 - 1e-9);
+        else Assert.Equal(.72, place.Y);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(pdf)), stamp.DocumentSHA256);
         Assert.Equal(new[] { 0 }, stamp.StampedPages(1)); Assert.True(stamp.CanApplyTo(pdf));
     }
@@ -93,6 +94,9 @@ public sealed class CliStampAdmissionTests
         LegacySigningService Service() => LegacySigningTests.Service(signer, pki, () =>
         { opens++; throw new InvalidOperationException("No reader for an invalid emblem"); });
         Assert.Equal(1, CliApp.Run(["sign", input, output, "--stamp", "all", "--stamp-emblem", image, "--pin-stdin"], host.Value("72948316\n", service: Service)));
+        if (kind is "jpeg" or "unsupported-svg" or "oversized-svg")
+            Assert.Contains("error: Use a PNG, JPEG, simple SVG, coat-of-arms or none.", host.Error.ToString());
+        Assert.NotNull(StampCommand.Parse(CliOptions.Parse(["sign", input, output, "--stamp", "all"]), source));
         Assert.False(File.Exists(output)); Assert.Equal(source, File.ReadAllBytes(input)); Assert.Equal(before, File.ReadAllBytes(image));
         Assert.Equal(0, opens + host.Access.Lists + signer.SignCalls + pki.TimestampRequests); Assert.Empty(host.Prompts);
         Assert.DoesNotContain("MSIGN_PIN", host.EnvironmentReads); host.NoPhysicalAccess();
@@ -116,6 +120,13 @@ public sealed class CliStampAdmissionTests
         };
         var host = new RemainingCliHost();
         Assert.Equal(1, CliApp.Run(["sign", input, output, "--pin-stdin", ..options], host.Value("72948316\n")));
+        var expected = issue switch
+        {
+            "pages" => "Use --stamp all, last or a page list such as 1,3,5-7 (PDF has 2 pages).",
+            "language" => "Use --stamp-language ro, en or ru.",
+            _ => "Use --stamp-at-page page,x,y[,width] once per page selected by --stamp."
+        };
+        Assert.Contains("error: " + expected, host.Error.ToString());
         Assert.False(File.Exists(output)); Assert.Equal(source, File.ReadAllBytes(input));
         Assert.Equal(0, host.Access.Lists); Assert.Empty(host.Prompts); Assert.DoesNotContain("MSIGN_PIN", host.EnvironmentReads); host.NoPhysicalAccess();
     }
@@ -150,6 +161,7 @@ public sealed class CliStampAdmissionTests
     public void Conflicting_command_options_do_not_reach_private_input_or_file_operations(string[] args)
     {
         var host = new RemainingCliHost(); var factories = 0;
+        if (args[0] == "verify") Assert.Throws<UsageException>(() => CliOptions.Parse(args));
         Assert.Equal(1, CliApp.Run(args, host.Value(service: () => { factories++; throw new InvalidOperationException("Options must be checked first"); })));
         Assert.Equal(0, factories + host.Access.Lists); Assert.Empty(host.Prompts); Assert.Empty(host.EnvironmentReads);
         Assert.Empty(host.Out.ToString()); Assert.Contains("error:", host.Error.ToString()); host.NoPhysicalAccess();

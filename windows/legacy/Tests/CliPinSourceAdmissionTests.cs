@@ -54,6 +54,7 @@ public sealed class CliPinSourceAdmissionTests
         Assert.Equal(1, eid.Sum(card => card.PinAttempts) + prime.Sum(card => card.PinAttempts) + provider.LoginCount);
         Assert.Equal(1, selected.SignCalls); Assert.Equal(0, pki.TimestampRequests);
         if (mode == "signature") Assert.Equal((byte)0x83, Assert.Single(prime, card => card.PinAttempts != 0).PinReference);
+        if (mode is "java" or "acs") Assert.NotEmpty(passive);
         Assert.All(passive, card => { Assert.True(card.Disposed); Assert.Equal(0, card.Commands); });
         if (mode != "eid") Assert.DoesNotContain("MSIGN_PIN", host.EnvironmentReads);
         Assert.DoesNotContain(pin, host.Error.ToString()); host.NoPhysicalAccess();
@@ -78,6 +79,15 @@ public sealed class CliPinSourceAdmissionTests
         string[] flags = stdin ? ["--pin-stdin"] : [];
         Assert.Equal(1, CliApp.Run(["sign-hex", Hex.Encode(DigestInfo.Sha256("synthetic"u8)), ..flags],
             host.Value(input, redirected: issue is "missing-stdin" or "too-long-stdin", service: Service)));
+        string? expected = issue switch
+        {
+            "missing-stdin" => "error: No PIN line was supplied.",
+            "too-long-stdin" => "error: Secret input exceeds its size limit.",
+            "interactive-stdin" => "error: Pipe the PIN with --pin-stdin.",
+            _ => null
+        };
+        if (expected != null) Assert.Contains(expected, host.Error.ToString());
+        Assert.Equal(1, host.Access.Lists);
         Assert.Equal(0, cards.Sum(card => card.PinAttempts) + signer.SignCalls + pki.TimestampRequests);
         Assert.Equal(stdin ? 0 : 1, host.Prompts.Count);
         if (stdin) Assert.DoesNotContain("MSIGN_PIN", host.EnvironmentReads);
@@ -107,6 +117,7 @@ public sealed class CliPinSourceAdmissionTests
         var host = new RemainingCliHost(); var factories = 0; string[] flags = pinStdin ? ["--pin-stdin"] : [];
         Assert.Equal(1, CliApp.Run(["sign-hex", Hex.Encode(DigestInfo.Sha256("synthetic"u8)), "--silent", ..flags],
             host.Value(redirected: false, service: () => { factories++; throw new InvalidOperationException("Admission must finish first"); })));
+        Assert.Contains(pinStdin ? "error: Silent PIN input must be redirected." : "error: No PIN supplied. Pipe --pin-stdin", host.Error.ToString());
         Assert.Equal(0, factories + host.Access.Lists); Assert.Empty(host.Prompts); Assert.Empty(host.Out.ToString()); host.NoPhysicalAccess();
     }
 

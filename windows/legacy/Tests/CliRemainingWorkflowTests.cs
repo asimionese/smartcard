@@ -36,6 +36,24 @@ internal sealed class RemainingCliHost
 
 public sealed class CliRemainingWorkflowTests
 {
+    // Use the framework's namespace context and canonicalizer, independently of XadesXml.Canonical.
+    private static byte[] CanonicalSignatureValue(XmlElement value)
+    {
+        var document = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
+        document.LoadXml(value.OuterXml);
+        foreach (var binding in value.CreateNavigator()!.GetNamespacesInScope(XmlNamespaceScope.All))
+        {
+            if (binding.Key == "xml") continue;
+            document.DocumentElement!.SetAttribute(binding.Key.Length == 0 ? "xmlns" : "xmlns:" + binding.Key, binding.Value);
+        }
+        var canonical = new XmlDsigC14NTransform();
+        canonical.LoadInput(document);
+        using var stream = (Stream)canonical.GetOutput(typeof(Stream));
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
     [Theory]
     [InlineData("help", "Usage:")]
     [InlineData("--version", "eSemnBun CLI")]
@@ -77,7 +95,9 @@ public sealed class CliRemainingWorkflowTests
         var opens = 0; var host = new RemainingCliHost();
         LegacySigningService Service() => LegacySigningTests.Service(signer, pki, () =>
         { opens++; throw new InvalidOperationException("No card should open"); });
-        Assert.Equal(1, CliApp.Run([command, value, "--pin-stdin"], host.Value("not-read\n", service: Service)));
+        var cli = host.Value("not-read\n", service: Service);
+        Assert.Equal(1, CliApp.Run([command, value, "--pin-stdin"], cli));
+        Assert.Equal((int)'n', cli.In.Peek());
         Assert.Equal(0, opens + host.Access.Lists + signer.SignCalls + pki.TimestampRequests);
         Assert.Empty(host.Out.ToString()); Assert.Empty(host.Prompts);
         Assert.DoesNotContain("MSIGN_PIN", host.EnvironmentReads); host.NoPhysicalAccess();
@@ -125,6 +145,9 @@ public sealed class CliRemainingWorkflowTests
         Assert.Equal(1, CliApp.Run(["cert", "--out", output, .. options], host.Value(service: Service)));
         Assert.False(File.Exists(output));
         var fingerprint = Convert.ToHexStringLower(SHA256.HashData(signer.Second!.Certificate));
+        var connections = devices.Count;
+        Assert.Equal(1, CliApp.Run(["cert", "--out", output, "--signing-certificate", fingerprint[..^1], .. options], host.Value(service: Service)));
+        Assert.False(File.Exists(output)); Assert.Equal(connections, devices.Count);
         Assert.Equal(0, CliApp.Run(["cert", "--out", output, "--signing-certificate", fingerprint, .. options], host.Value(service: Service)));
         Assert.Equal(signer.Second.Certificate, File.ReadAllBytes(output));
         Assert.Equal(0, devices.Sum(device => device.PinAttempts));
@@ -203,12 +226,18 @@ public sealed class CliRemainingWorkflowTests
         Assert.Equal(0, CliApp.Run(["xades", level, input, output, "--digest", digest, "--enveloping", "--pin-stdin"], host.Value("0000\n", service: Service)));
         var xml = XadesXml.Parse(File.ReadAllBytes(output));
         var signed = new SignedXml(xml); signed.LoadXml(xml.DocumentElement!); Assert.True(signed.CheckSignature(signer.Key));
+        Assert.Equal(digest == "SHA-1" ? SignedXml.XmlDsigRSASHA1Url : SignedXml.XmlDsigRSASHA256Url, signed.SignedInfo!.SignatureMethod);
         var payload = xml.DocumentElement!.ChildNodes.OfType<XmlElement>().Single(element => element.HasAttribute("Encoding"));
         Assert.Equal(document, Convert.FromBase64String(payload.InnerText));
         var timestamp = new SignedCms(); timestamp.Decode(Convert.FromBase64String(xml.GetElementsByTagName("EncapsulatedTimeStamp", XadesXml.Xades)[0]!.InnerText));
         timestamp.CheckSignature(true);
         Assert.True(Rfc3161TimestampTokenInfo.TryDecode(timestamp.ContentInfo.Content, out var token, out var consumed));
-        Assert.Equal(timestamp.ContentInfo.Content.Length, consumed); Assert.NotEmpty(token.GetMessageHash().ToArray());
+        Assert.Equal(timestamp.ContentInfo.Content.Length, consumed);
+        Assert.Equal("2.16.840.1.101.3.4.2.1", token.HashAlgorithmId.Value);
+        var value = Assert.Single(xml.GetElementsByTagName("SignatureValue", SignedXml.XmlDsigNamespaceUrl).Cast<XmlElement>());
+        Assert.Equal(SHA256.HashData(CanonicalSignatureValue(value)), token.GetMessageHash().ToArray());
+        foreach (var name in new[] { "CompleteCertificateRefs", "CompleteRevocationRefs" })
+            Assert.Equal(level == "XAdES-C" ? 1 : 0, xml.GetElementsByTagName(name, XadesXml.Xades).Count);
         Assert.Equal(1, pki.TimestampRequests); Assert.Equal(level == "XAdES-C" ? 2 : 0, pki.CrlRequests);
         Assert.Equal(level == "XAdES-C" ? 1 : 0, pki.OcspRequests);
         Assert.Equal(1, cards.Sum(card => card.PinAttempts)); Assert.Equal(1, signer.SignCalls);
@@ -242,6 +271,9 @@ public sealed class CliRemainingWorkflowTests
         var before = File.ReadAllBytes(path);
         using (var resumed = new CliDiagnostic(path)) resumed.Exit(5);
         Assert.True(File.ReadAllBytes(path).AsSpan(0, before.Length).SequenceEqual(before));
+        using var last = JsonDocument.Parse(File.ReadLines(path).Last());
+        Assert.Equal("cli.exit", last.RootElement.GetProperty("e").GetString());
+        Assert.Equal(5, last.RootElement.GetProperty("code").GetInt32());
     }
 
     [Theory]

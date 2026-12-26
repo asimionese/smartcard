@@ -93,6 +93,7 @@ public sealed class LegacyCardStorePersistenceTests
         var expected = new[] { first.Sha256, renewal.Sha256 }.Order(StringComparer.Ordinal);
         Assert.Equal(expected, store.SavedCards().Select(item => item.Sha256));
         Assert.True(store.Forget(first.Sha256.ToLowerInvariant()));
+        Assert.False(File.Exists(Record(folder, first)));
         Assert.True(store.Forget(first.Sha256));
         Assert.False(store.Contains(first.Sha256));
         Assert.Equal(renewal.CopyDer(), Assert.Single(store.SavedCards()).ExportDer());
