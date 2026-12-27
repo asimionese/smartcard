@@ -122,7 +122,7 @@
     ],
     "legacy": {
       "name": "Windows 7, 8 și 8.1",
-      "badge": "Previzualizare în dezvoltare · fără descărcare",
+      "badge": "Ediție de compatibilitate",
       "needs": ".NET Framework 4.6.1 · x86 sau x64",
       "link": "Cerințe exacte",
       "driver": "Inclus; unele modele cer driverul oficial"
@@ -209,7 +209,7 @@
     "legacy": {
       "title": "Cerințe pentru Windows 7, 8 și 8.1",
       "points": [
-        "O aplicație desktop separată pentru aceste versiuni Windows este o previzualizare în dezvoltare. Nu are o descărcare publicată."
+        "O ediție desktop separată este compatibilă cu aceste versiuni Windows. Alege programul de instalare potrivit sistemului și middleware-ului folosit."
       ],
       "groups": [
         {
