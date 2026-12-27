@@ -5,10 +5,10 @@ import {readFile} from 'node:fs/promises';
 import {jsx, render, textOf} from './support/react.mjs';
 import {resetSite} from './support/site.mjs';
 import {installBrowser} from './support/browser.mjs';
-import {downloadPlatforms} from '../src/components/downloadAssets.mjs';
 
 const catalog = JSON.parse(await readFile(new URL('../src/i18n/catalog.json', import.meta.url), 'utf8'));
 const release = JSON.parse(await readFile(new URL('../src/data/release.json', import.meta.url), 'utf8'));
+const withoutLegacyRelease = {...release, assets: release.assets.filter(asset => asset.platform !== 'windows-legacy')};
 const {default: Downloads} = await import('../src/components/Downloads.jsx');
 const {default: DownloadsPage} = await import('../src/pages/downloads.jsx');
 const {default: DownloadStats} = await import('../src/components/DownloadStats.jsx');
@@ -22,6 +22,11 @@ afterEach(() => {
 const placeControl = rect => (element, node) => {
   if (node.props.className === 'download-control') element.rect = rect;
 };
+
+function expectedPlatformIds(releaseData) {
+  return releaseData.platforms.map(platform => platform.id).filter(id => id !== 'linux-cli' &&
+    (id !== 'windows-legacy' || releaseData.assets.some(asset => asset.platform === id)));
+}
 
 test('primary download action follows the detected platform', () => {
   browser = installBrowser();
@@ -54,7 +59,7 @@ test('the menu opens above when space below is short and closes on outside actio
   assert.equal(menu.props.id, root.find('button').props['aria-controls']);
   const entries = root.findAll(node => node.type === 'a' && String(node.props.href).startsWith('/downloads#'));
   assert.deepEqual(entries.map(node => node.props.href).slice(1),
-    downloadPlatforms(release).map(item => `/downloads#${item.id}`));
+    expectedPlatformIds(release).map(id => `/downloads#${id}`));
   const control = root.elementFor(root.find(node => node.props.className === 'download-control'));
   browser.document.dispatch('pointerdown', {target: control.querySelector('button')});
   assert.ok(root.findAll(node => node.props.id === menu.props.id).length);
@@ -106,6 +111,20 @@ function placeSections(rects) {
   };
 }
 
+function assertObservedPlatforms(root, platformIds) {
+  const nav = root.find(node => node.type === 'nav' && node.props.className === 'download-platform-nav');
+  const sections = root.findAll(node => node.type === 'section' && String(node.props.className).split(' ').includes('download-platform-card'));
+  assert.deepEqual(sections.map(node => node.props.id), platformIds);
+  assert.deepEqual(root.hosts(nav.children).filter(node => node.type === 'a').map(node => node.props.href),
+    platformIds.map(id => `#${id}`));
+  const observer = browser.ResizeObserver.instances.at(-1);
+  const observed = [nav, ...sections];
+  assert.equal(observer.observed.size, observed.length);
+  for (const node of observed) assert.ok(observer.observed.has(root.elementFor(node)),
+    `ResizeObserver watches ${node.props.id || 'platform navigation'}`);
+  return observer;
+}
+
 test('download page follows the hash, scroll position and explicit selection', () => {
   browser = installBrowser({hash: '#cli', height: 800});
   const rects = {macos: {top: -700, bottom: -100}, windows: {top: 100, bottom: 700}, ios: {top: 700, bottom: 1300},
@@ -149,8 +168,7 @@ test('download page follows the hash, scroll position and explicit selection', (
   assert.equal(selected(), '#android');
   root.fire(root.find(node => node.type === 'button' && node.props['aria-pressed'] === false), 'onClick');
   assert.equal(selected(), '#macos');
-  const observer = browser.ResizeObserver.instances.at(-1);
-  assert.equal(observer.observed.size, 6);
+  const observer = assertObservedPlatforms(root, expectedPlatformIds(release));
   root.unmount();
   assert.equal(observer.disconnected, 1);
   assert.equal(browser.window.count('scroll') + browser.window.count('hashchange') + browser.window.visualViewport.count('resize'), 0);
@@ -200,7 +218,7 @@ test('download page groups standalone apps before command-line tools', () => {
   assert.equal(root.hosts(android.children).filter(node => node.type === 'h3' && node.props.className === 'download-group-label').length, 0);
   assert.ok(textOf(android).includes(catalog.downloadFormat.ro.replace('{format}', 'APK')));
   assert.ok(textOf(root.byId('ios')).includes(release.platforms.find(item => item.id === 'ios').alternatives[0].label.ro));
-  assert.equal(root.findAll(node => node.type === 'section').length, downloadPlatforms(release).length);
+  assert.equal(root.findAll(node => node.type === 'section').length, expectedPlatformIds(release).length);
   root.unmount();
   resetSite({locale: 'xx'});
   const fallback = render(jsx(DownloadsPage, {}), {decorate: placeSections({})});
@@ -256,14 +274,18 @@ test('published compatibility files have a separate localized card and one Windo
   }));
   assets.push({name: 'eSemnBun-Windows7-1.5.0.zip', url: 'https://example.invalid/synthetic-bundle.zip',
     platform: 'windows-legacy', version: '1.5.0', format: 'ZIP', architecture: 'x86 / x64', size: 200});
-  const releaseData = {...release, assets: [...release.assets, ...assets]};
+  const releaseData = {...withoutLegacyRelease, assets: [...withoutLegacyRelease.assets, ...assets]};
   for (const locale of ['en', 'ro', 'ru']) {
     resetSite({locale});
     const root = render(jsx(DownloadsPage, {releaseData}));
+    assert.equal(root.findAll(node => node.props.id === 'windows-legacy').length, 1);
     const legacy = root.byId('windows-legacy');
     const content = textOf(legacy);
     const hosts = root.hosts(legacy.children);
     const links = hosts.filter(node => node.type === 'a').map(node => node.props.href);
+    const installerLinks = hosts.filter(node => node.type === 'a' && node.props.className?.startsWith('download-installer'))
+      .map(node => node.props.href);
+    assert.deepEqual(installerLinks.sort(), assets.map(asset => asset.url).sort());
     for (const asset of assets) assert.ok(links.includes(asset.url));
     assert.ok(content.includes('x86') && content.includes('x64'));
     assert.ok(content.includes('KB2533623') && content.includes('KB2919355'));
@@ -274,12 +296,16 @@ test('published compatibility files have a separate localized card and one Windo
     const storeUrl = releaseData.platforms.find(item => item.id === 'windows').store.url;
     assert.strictEqual(new URL(storeUrl).origin, 'https://apps.microsoft.com');
     assert.ok(modernLinks.includes(storeUrl));
-    assert.ok(platformAssetsForTest('windows').every(asset => modernLinks.includes(asset.url)));
+    const modernAssets = platformAssetsForTest('windows');
+    assert.ok(modernAssets.length);
+    assert.ok(modernAssets.every(asset => modernLinks.includes(asset.url)));
     assert.ok(!modernLinks.some(url => assets.some(asset => asset.url === url)));
+    assertObservedPlatforms(root, releaseData.platforms.map(platform => platform.id).filter(id => id !== 'linux-cli'));
     root.unmount();
 
     const menu = render(jsx(Downloads, {optionsOnly: true, releaseData}));
     menu.fire(menu.find('button'), 'onClick');
+    assert.equal(menu.findAll(node => node.type === 'a' && node.props.href === '/downloads#windows-legacy').length, 1);
     const option = menu.find(node => node.type === 'a' && node.props.href === '/downloads#windows-legacy');
     assert.ok(textOf(option).includes(catalog['platform_windows-legacy'][locale]));
     assert.ok(textOf(option).includes(catalog['downloadHint_windows-legacy'][locale]));
@@ -287,10 +313,19 @@ test('published compatibility files have a separate localized card and one Windo
     const stats = render(jsx(DownloadStats, {stats: {asOf: '2026-12-25', platforms: {windows: 22}}, platforms: releaseData.platforms}));
     assert.equal(stats.findAll('li').length, 1);
     assert.ok(textOf(stats.find('li')).includes('22Windows'));
+    assert.equal(textOf(stats.find('li').children.at(-1)), 'Windows');
     stats.unmount();
   }
-  const unpublished = render(jsx(DownloadsPage, {}));
+  const unpublished = render(jsx(DownloadsPage, {releaseData: withoutLegacyRelease}));
   assert.equal(unpublished.findAll(node => node.props.id === 'windows-legacy').length, 0);
+  assert.equal(unpublished.findAll(node => node.type === 'a' && node.props.href === '#windows-legacy').length, 0);
+  assertObservedPlatforms(unpublished, withoutLegacyRelease.platforms.map(platform => platform.id)
+    .filter(id => id !== 'linux-cli' && id !== 'windows-legacy'));
+  unpublished.unmount();
+  const unpublishedMenu = render(jsx(Downloads, {optionsOnly: true, releaseData: withoutLegacyRelease}));
+  unpublishedMenu.fire(unpublishedMenu.find('button'), 'onClick');
+  assert.equal(unpublishedMenu.findAll(node => node.type === 'a' && node.props.href === '/downloads#windows-legacy').length, 0);
+  unpublishedMenu.unmount();
 });
 
 function platformAssetsForTest(platform) {
