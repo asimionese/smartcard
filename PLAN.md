@@ -859,7 +859,7 @@ Exit criteria: the owner changes the PIN of their own card in a reader from one 
 line and the vendor suite all sign with the new PIN afterwards; a change stopped on purpose is finished by a second
 run. **Release gate: nothing of this phase ships before PIN-09 and PIN-10.**
 
-`[~]` marks work in progress. Only simulated cards have run eSemnBun's PIN change.
+`[~]` marks work in progress. The owner confirmed real-card acceptance on 2026-12-27 before authorizing the 0.2.25 release. Automated coverage continues to use simulated cards.
 
 - [~] PIN-01 Swift core (`Card/PINManagement.swift`): `readPINStatus` (counters by GET DATA, no try spent), `changePIN` (certificate compared, current PIN verified once, the three PIN objects in the vendor driver's order, each change confirmed with a VERIFY of the new PIN, nothing repeated), failures that say how far the change got, resuming a change that stopped half-way. Simulated card with the three PIN objects, counters, faults before and after a command. Vectors in `spec/vectors/card-crypto.json` (`pin_status`, `pin_change`, `sm.wrap` for INS 24 and CB). CLI `pin status` and `pin change` (spec/cli.md, exit code 7)
 - [~] PIN-02 Kotlin core port (`md.moldsign.core.card.PinManagement`) with its simulated card and the same vectors
@@ -869,8 +869,8 @@ run. **Release gate: nothing of this phase ships before PIN-09 and PIN-10.**
 - [~] PIN-06 Android: "Change PIN" beside Card details in reader help and the same sheet (`ChangePinSheet`), view-model tests
 - [~] PIN-07 GNOME: row on the Card page and `ChangePINDialog`; controller and dialog tests run under Xvfb
 - [~] PIN-08 Windows: button on the Card page and `ChangePinDialog`; the run, the field rules, the words and the saved PIN are in `MoldSign.Desktop.CardPinChange`, tested without WinUI
-- [~] PIN-09 The owner confirmed a successful MoldSign 2.4.12 change and subsequent use of the new PIN in eSemnBun. A private metadata capture confirms the seven VERIFY and CHANGE operations and their references. Additional SELECT and GET DATA calls differ from the shared vector (docs/09 §3.2b). Their targets, protected replies and short-PIN padding remain unverified. Keep the eight-character restriction.
-- [ ] PIN-10 Real-card acceptance, run by the owner only: `pin status` first, one change, signing with the new PIN in our apps and in the vendor suite, then back to the old PIN
+- [x] PIN-09 The owner confirmed a successful MoldSign 2.4.12 change and subsequent use of the new PIN in eSemnBun. A private metadata capture confirms the seven VERIFY and CHANGE operations and their references. Additional SELECT and GET DATA calls differ from the shared vector (docs/09 §3.2b). Their targets, protected replies and short-PIN padding remain unverified. Keep the eight-character restriction.
+- [x] PIN-10 Owner confirmed real-card acceptance passed on 2026-12-27 before publication. Acceptance procedure, run by the owner only: `pin status` first, one change, signing with the new PIN in our apps and in the vendor suite, then back to the old PIN
 - [ ] PIN-11 Unblocking a blocked PIN with the PUK (the vendor suite offers it; needs its own capture). Not started
 - [ ] PIN-12 After PIN-10: user guides and website in three languages (they still say three incorrect attempts block the card, in the iPhone and iPad signing pages), screenshots, release notes
 
@@ -2994,3 +2994,11 @@ Merged into `feature/pdf-stamp-logs-fixes` at the owner's request; the two pull 
 
 - Published Windows compatibility release 0.2.24 with the two Certum-signed MSIs, combined installer ZIP and checksums. Downloaded all four public files and verified their exact hashes and the ZIP's two signed MSI entries. The release tag retains main `496d77eb` and the binaries' original CI provenance; the subsequent Devices copy update changes no installer source. Modern 0.2.21 asset identities, sizes and hashes are unchanged, and its Windows updater uses the existing version-0.2.21 manifest. The counter refresh preserves all 82 historical GitHub asset entries and adds the three legacy download entries; each MSI/ZIP event counts once, with no count for the checksum file.
 - The first website rebuild from the real published release exposes two test assumptions: a fixed six-element resize-observer set and absence of legacy downloads in the default catalog. The fix asserts the actual rendered navigation/section targets and uses explicit unavailable/published compatibility fixtures. Published release links and the current counter snapshot are now checked in so pull-request validation exercises the released catalog too. All 100 website tests pass without skips against the released catalog. English, Romanian and Russian production builds, signed package-feed verification, SEO and built download-link checks pass. Focused review recommendations add independent platform expectations and exact observer targets for both availability states, non-vacuous modern links and the exact Windows counter label; all affected tests pass again. Hosted validation and deployment remain pending for this correction.
+
+
+### 2026-12-27 — Prepare eSemnBun 0.2.25 for all platforms
+
+- Owner requested publication across platforms and replacement of versions still in review. Owner confirmed the Change PIN real-card acceptance passed and SimplySign Desktop is connected.
+- Shared marketing version advances from 0.2.21 to 0.2.25 after the separately published Windows 7–8.1 compatibility version 0.2.24. Compatibility installers retain their verified 0.2.24 binaries.
+- Live preflight: iOS 0.2.21 is available; macOS 0.2.21 is waiting for review; Microsoft 1.2.224.0 is published with no pending submission; Huawei 1793624709 is reviewing. Play production names 0.2.21 (1793624709). Apple highest uploaded build is 224.
+- Prepare build 225 for Apple and modern Windows, with Android code allocated above all reserved/uploaded codes. Hold GitHub publication until the Windows MSI and CLI have verified Certum signatures. Replace pending reviews only after the replacement artifacts are ready.

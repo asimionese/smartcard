@@ -59,6 +59,7 @@
   <!-- TODO(LNX-14): screenshots (Sign, Verify, Card pages) hosted at a stable URL. -->
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.25" date="2026-12-27"><description><p>Change the PIN of your eID using a local card reader. Swipe through saved cards on Sign and use clearer NFC guidance. Adds USB token profiles for ePass2003 and SafeNet, with separate PIN prompts and certificate selection. Improves browser signing and document handling.</p></description></release>
     <release version="0.2.21" date="2026-12-24"><description><p>Manage saved cards in Settings. View the photo and details from a card reader or request them from a paired phone. Customize your PDF stamp and review signing requests from local MCP clients. Browser signing prompts now open in their own window when eSemnBun is in the background.</p></description></release>
     <release version="0.2.20" date="2026-12-19"><description><p>Sites in Browser open inside eSemnBun and find your card there, also on networks whose router blocks the signing service (DNS Rebind Protection). You can switch to your own browser at any time. On Fedora, signing in to a site with the card at your phone no longer fails after the phone has signed.</p></description></release>
     <release version="0.2.19" date="2026-12-17"><description><p>When your router blocks the signing service for browsers (DNS Rebind Protection), eSemnBun says so and shows what to change.</p></description></release>
