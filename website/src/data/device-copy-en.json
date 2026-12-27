@@ -122,7 +122,7 @@
     ],
     "legacy": {
       "name": "Windows 7, 8 and 8.1",
-      "badge": "Development preview · no download",
+      "badge": "Compatibility edition",
       "needs": ".NET Framework 4.6.1 · x86 or x64",
       "link": "Exact requirements",
       "driver": "Built in; some models need the official driver"
@@ -209,7 +209,7 @@
     "legacy": {
       "title": "Windows 7, 8 and 8.1 requirements",
       "points": [
-        "A separate desktop app for these Windows versions is a development preview. No download is published."
+        "A separate desktop edition supports these Windows versions. Choose the installer that matches your system and middleware."
       ],
       "groups": [
         {
