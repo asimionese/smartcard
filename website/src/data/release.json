@@ -1,7 +1,43 @@
 {
-  "version": "0.2.21",
-  "url": "https://github.com/xfreebird/smartcard/releases/tag/v0.2.21",
+  "version": "0.2.24",
+  "url": "https://github.com/xfreebird/smartcard/releases/tag/v0.2.24",
   "assets": [
+    {
+      "name": "eSemnBun-Windows7-0.2.24-x64.msi",
+      "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.24/eSemnBun-Windows7-0.2.24-x64.msi",
+      "size": 8372224,
+      "sha256": "97f3d8c4cf83ef41c1c31aa3a0cd91480f89bc8583e857e6b8ae971c0f2c1e04",
+      "platform": "windows-legacy",
+      "version": "0.2.24",
+      "format": "MSI",
+      "architecture": "x64"
+    },
+    {
+      "name": "eSemnBun-Windows7-0.2.24-x86.msi",
+      "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.24/eSemnBun-Windows7-0.2.24-x86.msi",
+      "size": 8216576,
+      "sha256": "ba966edfeced8336de56188d6b41dc93f861c90c772e1cefd61b0a40997ee56d",
+      "platform": "windows-legacy",
+      "version": "0.2.24",
+      "format": "MSI",
+      "architecture": "x86"
+    },
+    {
+      "name": "eSemnBun-Windows7-0.2.24.zip",
+      "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.24/eSemnBun-Windows7-0.2.24.zip",
+      "size": 16589102,
+      "sha256": "b03c1484685c3ae103321a12e81b3d78bcfe791e8e28cd0f746369777a94f9fa",
+      "platform": "windows-legacy",
+      "version": "0.2.24",
+      "format": "ZIP",
+      "architecture": "x86 / x64"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.24/SHA256SUMS.txt",
+      "size": 293,
+      "sha256": "c68a02f24de2a8975d3a12318bbeb66c84d9dee9f3164410d86d3a53af769ed1"
+    },
     {
       "name": "esemnbun-0.2.21-1.x86_64.rpm",
       "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.21/esemnbun-0.2.21-1.x86_64.rpm",
@@ -111,12 +147,6 @@
       "version": "0.2.21",
       "format": "DEB",
       "architecture": "x64"
-    },
-    {
-      "name": "SHA256SUMS.txt",
-      "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.21/SHA256SUMS.txt",
-      "size": 1341,
-      "sha256": "490939204270b506b5348f46b14bbda0a1873a2b3b4079d9a6f2ec258a514a56"
     }
   ],
   "platforms": [

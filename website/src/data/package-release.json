@@ -1,9 +1,9 @@
 {
-  "version": "0.2.19",
+  "version": "0.2.21",
   "chocolatey": {
-    "name": "esemnbun-cli.0.2.19.nupkg",
-    "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.19/esemnbun-cli.0.2.19.nupkg",
-    "size": 3828429,
-    "sha256": "91485ab96ef3a035f7cc0b27bcafc2d22ae87c2ed4bb79253ab6805ef3d7f081"
+    "name": "esemnbun-cli.0.2.21.nupkg",
+    "url": "https://github.com/xfreebird/smartcard/releases/download/v0.2.21/esemnbun-cli.0.2.21.nupkg",
+    "size": 4861345,
+    "sha256": "4fcddb34bf65c7afd20353ccf172a7eed7718ca217d496382744c02fe13121e8"
   }
 }
