@@ -137,7 +137,8 @@ the simulated card in `:core`'s test fixtures (`TestEidCard`, `TestComputer`); i
   Shortcuts or the unattended service. Only local reader transports opt in. The owner confirmed a change in
   MoldSign 2.4.12 and subsequent use in eSemnBun. The metadata capture confirms the order of the PIN operations
   but does not identify the data read by the extra GET DATA commands. Use simulated cards. The real-card change
-  in eSemnBun is owner-only and remains a release gate (PIN-09 and PIN-10).
+  in eSemnBun is owner-only. The owner confirmed the real-card acceptance passed on 2026-12-27, clearing the
+  release gate for PIN-09 and PIN-10 before 0.2.25. The eight-character restriction and simulated-card rule remain.
 * **Card-state traps**: `SW=6988` (SM out of sync — re-check SSC/Le logic), `SW=6985`
   (stuck state / counter — physically re-insert the card; do NOT keep blindly probing auth —
   the retry counter was already burned once this way).

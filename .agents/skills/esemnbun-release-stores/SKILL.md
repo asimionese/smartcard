@@ -47,6 +47,8 @@ A release for some platforms only (0.2.20 was Windows and Linux): bump only thei
 5. Confirm Pages deployment and public `/downloads/` plus `/updates/{macos,windows,linux}.json`. Commit intended generated metadata and update `PLAN.md`; record store status/evidence under `docs/reports/` when useful.
 6. Report separately: release published, uploaded/processing/valid, waiting for review, draft pending, public rollout. Do not say “released” for an inactive Play artifact or Apple build awaiting review. Include remaining blockers and actions actually taken.
 
+Before refreshing Linux downloads, re-audit the exact new DEB/RPM dependency headers and architecture, the included ELF dynamic libraries and symbol-version floors, and the Flatpak runtime metadata. `website/tests/downloadComponents.test.mjs` pins all six reviewed Linux files and their version/hashes; update those pins and the localized requirement versions only after this audit. Retain the guard. A new release can change requirements even when it uses the same build container. Include every required archive library (including libxml2) in the guidance.
+
 Never print API tokens, client secrets, keystore passwords or key contents. Use ignored local files/environment or GitHub Actions secrets. Store IDs and tenant/client IDs identify resources but aren't authentication secrets. Read-only credential validation should not create a submission.
 
 ## Reuse Android artifacts

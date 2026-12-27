@@ -228,14 +228,14 @@ test('download page groups standalone apps before command-line tools', () => {
 
 test('Linux downloads distinguish current app, CLI and Flatpak minimums in every locale', () => {
   browser = installBrowser({height: 0});
-  const reviewedVersion = '0.2.21';
+  const reviewedVersion = '0.2.25';
   const reviewedArtifacts = new Map([
-    ["esemnbun-0.2.21-linux-x86_64.tar.gz", "004ec0d658e8ef02f89b0cba0049cf5824b9484cc3ee4f569ef8e92b37c9855f"],
-    ["esemnbun-cli_0.2.21-1_amd64.deb", "2502691fc0ef329970258644cbfb08e6e51148c6daac6090bb20038f5016cd0a"],
-    ["esemnbun_0.2.21-1_amd64.deb", "6ecc44d817e5c21dc4d0fee14c6fc94a03a41b59930ea7714bf27c6656b5e850"],
-    ["esemnbun-0.2.21-1.x86_64.rpm", "a8048ee95f6cda1af1ae52747a426dcd402345b8cd050b641de6110b7b4acc98"],
-    ["eSemnBun-0.2.21.flatpak", "9eb2ce2cfbc592ce45a324e10611c698f2b5bddc44a74b66a5ea25c751efd647"],
-    ["esemnbun-cli-0.2.21-1.x86_64.rpm", "59e178d60e346640bc3e0f2db4bd386fb8ff23bad0c0d9ec9618809bc0655a14"],
+    ["esemnbun-cli_0.2.25-1_amd64.deb", "55cfd2dd55cbda7d7f4930f3d83e408e0f7beb9258516bcdec1ba21b6201f680"],
+    ["esemnbun_0.2.25-1_amd64.deb", "0dedb1b64d4d28e3c8b52ad931934c6c7da15d925d01f84067b9704d10a5e0e0"],
+    ["esemnbun-0.2.25-1.x86_64.rpm", "4213a4d9d77e05b339e741f6635e41344fe3f9da69b4cd6b4d07817a09a9b145"],
+    ["esemnbun-cli-0.2.25-1.x86_64.rpm", "2cfe883bb1b75d04672292b9f5275c2742c6557589aea09ce89552488a97159d"],
+    ["esemnbun-0.2.25-linux-x86_64.tar.gz", "4dfafe8409ff3da33a282941df3ccfe55af225129f9604d385b8ba35798c03ba"],
+    ["eSemnBun-0.2.25.flatpak", "6197f3c22e1547d432beb6309cd8053412dd7f6102bac38642cf933b6be330e4"],
   ]);
   // A new published Linux artifact must have its package/ABI floors checked before these labels carry forward.
   for (const asset of release.assets.filter(asset => ['linux', 'linux-cli'].includes(asset.platform))) {
