@@ -11,12 +11,12 @@ for hardware acceptance.
 | COS bytes in the ATR | Tag 80 of `0186` | Secure messaging | Drivers |
 |---|---|---|---|
 | `40 08 18` | `01` | AES-128 | Swift, Kotlin, C# |
-| `40 30 18` | `00` | Two-key TDEA with retail MAC | Swift |
+| `40 30 18` | `00` | Two-key TDEA with retail MAC | Swift, Kotlin, C# (including Windows compatibility) |
 
 The Swift driver has read the certificate from one physical token of each kind on macOS (Apple silicon),
 without a PIN and without a FEITIAN library. On 2026-12-28 a local macOS build signed a PDF with the `40 30 18`
 token. The app's validator and OpenSSL both accept the signature, which covers the whole file.
-The Kotlin and C# drivers reject `40 30 18` before any command.
+The Kotlin and C# ports use the same synthetic vectors. Physical acceptance on those platforms remains open.
 
 ## Using a test token
 
@@ -205,3 +205,12 @@ The three test suites use [synthetic vectors](../spec/vectors/epass2003.json) an
 For Swift run `swift test --filter EPass2003` in `swift/MoldSignKit` and
 `scripts/test-portable-macos.sh --filter EPass2003` from the repository root. The Android
 core and Windows portable test suites cover the corresponding Kotlin and C# drivers.
+
+## Contribution and portability
+
+The COS `40 30 18` support, synthetic TDEA vectors and certificate company display originate
+from [asimionese, PR #41](https://github.com/xfreebird/smartcard/pull/41). The Kotlin and C# ports
+retain the same exact ATR/profile binding, one-attempt login policy and certificate selection.
+Windows 7–8.1 shares the C# transport driver but has its own certificate and bridge presentation.
+The full subject organization is retained for certificate details and the bridge; only display
+labels omit MDQSign's trailing 13-digit IDNO. Names never select a certificate or authorize a PIN.
