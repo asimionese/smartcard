@@ -30,7 +30,7 @@ Focused checks: 58 Android cases; 51 Apple policy cases; 67 macOS and 35 iOS iso
 | Huawei AppGallery | 0.2.26 (1793624711) | Reviewing, API state 5; automatic release after approval |
 | Microsoft Store | 1.2.226.0 | Submission 1152921505702867449, PreProcessing |
 
-The owner explicitly approved replacing the macOS and Huawei 0.2.25 reviews. Both replacements were verified and final CI passed before cancellation. The iOS submission is `d82f8ef8-b9b9-481f-a166-1bdd207c6dd6`; macOS is `029f70ef-0ecb-481b-8ec6-164407700138`. Play's Publishing overview and Submission activity show the new production submission in review. No other Play track changed. Microsoft retained the free tier, markets and immediate-release mode; the API normalized its non-writable draft markers and reports only the existing sales-resource warning.
+The owner explicitly approved replacing the macOS and Huawei 0.2.25 reviews. Both replacements were verified and final CI passed before cancellation. The iOS submission is `d82f8ef8-b9b9-481f-a166-1bdd207c6dd6`; macOS is `029f70ef-0ecb-481b-8ec6-164407700138`. Play's Publishing overview and Submission activity show the new production submission in review. No other Play track changed. Microsoft retained the free tier, existing markets and immediate-release mode; its only reported warning is the pre-existing sales-resource warning.
 
 ### Windows and package feeds
 
@@ -46,7 +46,7 @@ Compatibility binaries retain their original CI provenance from run 52329959389 
 
 Re-audited all six exact Linux artifacts: dependency headers, x86-64 ELF libraries/symbol floors and Flatpak runtime metadata. Requirements match 0.2.25 apart from version bindings: GLIBC 2.38, GLIBCXX 3.4.30 and GNOME 51 for Flatpak. The CLI archive guidance retains libxml2. Updated all six pinned hashes and EN/RO/RU audited-version labels; retained the guard.
 
-Download catalog, desktop update feeds and CLI package metadata were generated from the published release. All 100 local website tests and the guide organization check pass. Pages deployment and live-page verification are pending.
+Download catalog, desktop update feeds and CLI package metadata were generated from the published release. All 100 local website tests and the guide organization check pass. [Website 52343698925](https://github.com/xfreebird/smartcard/actions/runs/52343698925) built and deployed successfully. Live EN/RO/RU downloads each return HTTP 200 with the fifteen expected release/package links. All three desktop update feeds report 0.2.26, and live package version plus APT/RPM metadata match the verified signed repositories.
 
 ## Limits
 
