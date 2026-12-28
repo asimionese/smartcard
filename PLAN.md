@@ -3031,3 +3031,8 @@ Merged into `feature/pdf-stamp-logs-fixes` at the owner's request; the two pull 
 - iOS and macOS build 226 are VALID and WAITING_FOR_REVIEW. Play production 1793624711 is In review (submission 28). Huawei 1793624711 is Reviewing (state 5). The owner explicitly approved replacing both older macOS/Huawei reviews. Microsoft 1.2.226.0 is PreProcessing.
 - Re-audited all six Linux artifacts and confirmed unchanged dependency/runtime minimums. Updated their pinned hashes, localized reviewed-version labels and guide pages. CLI package workflow 52342007695 passed, with valid signed repositories. All 100 local website tests pass. Website 52343698925 deployed successfully; live EN/RO/RU downloads have the fifteen expected links, desktop update feeds report 0.2.26 and live package metadata matches the signed repositories.
 - Details and exact hashes: [0.2.26 delivery report](docs/reports/release-0.2.26-2026-12-28.md). Physical biometrics/new older-Windows runtime acceptance remain unverified; no physical-card PIN change was performed.
+
+### 2026-12-28 — README platform screenshots
+
+- Replaced the three desktop thumbnails with a [single zoomable banner](docs/media/platforms.png). The iPhone and Android phone sit together in front of the iPad, Android tablet, Mac and current and legacy Windows desktops. The terminal shows a CLI verification example beside the MCP signing review.
+- Used demo captures and kept the Linux guide alongside the other platform links. Checked the GitHub-rendered section at 860 and 358 pixels wide and verified all ten guide destinations.

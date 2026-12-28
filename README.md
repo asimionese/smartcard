@@ -9,11 +9,11 @@
 
 Sign and verify documents with a Moldovan electronic identity card. eSemnBun supports macOS, iOS, Android, Windows and Linux, with a command-line interface for desktop systems.
 
-| [macOS](https://esemnbun.md/docs/platforms/macos/) | [Windows](https://esemnbun.md/docs/platforms/windows/) | [Linux](https://esemnbun.md/docs/platforms/linux/) |
-| --- | --- | --- |
-| ![Mac signing workspace](website/static/img/landing/macos/ready-light.png) | ![Windows signing workspace](website/static/img/landing/windows/ready-light.png) | ![Linux signing workspace](website/static/img/landing/linux/ready-light.png) |
+[![eSemnBun signing screens on iPhone, Android, iPad, Android tablet, macOS, Windows and Windows 7, with CLI verification and MCP signing review](docs/media/platforms.png)](docs/media/platforms.png?raw=1)
 
-Mobile guides cover [iPhone](https://esemnbun.md/docs/platforms/ios/), [iPad](https://esemnbun.md/docs/platforms/ipad/), [Android phones](https://esemnbun.md/docs/platforms/android/) and [Android tablets](https://esemnbun.md/docs/platforms/android-tablet/).
+**Mobile** · [iPhone](https://esemnbun.md/docs/platforms/ios/) · [iPad](https://esemnbun.md/docs/platforms/ipad/) · [Android phones](https://esemnbun.md/docs/platforms/android/) · [Android tablets](https://esemnbun.md/docs/platforms/android-tablet/)\
+**Desktop** · [macOS](https://esemnbun.md/docs/platforms/macos/) · [Windows 10 and 11](https://esemnbun.md/docs/platforms/windows/) · [Windows 7–8.1](windows/legacy/README.md) · [Linux](https://esemnbun.md/docs/platforms/linux/)\
+**Developer tools** · [CLI](spec/cli.md) · [MCP](https://esemnbun.md/docs/integrations/mcp-agents/)
 
 ## What you can do
 
