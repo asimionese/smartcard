@@ -7,11 +7,11 @@
   <data name="Status_Ready" xml:space="preserve"><value>Card pregătit</value></data>
   <data name="Status_Reading" xml:space="preserve"><value>Se citește cardul…</value></data>
   <data name="Card_PinForgotten" xml:space="preserve"><value>PIN-ul salvat a fost șters.</value></data>
-  <data name="PinChange_Title" xml:space="preserve"><value>Schimbă PIN-ul</value></data>
-  <data name="PinChange_Intro" xml:space="preserve"><value>PIN-ul nou înlocuiește PIN-ul actual al cardului din cititor. Ține cardul în cititor până la final.</value></data>
-  <data name="PinChange_Current" xml:space="preserve"><value>PIN-ul actual</value></data>
-  <data name="PinChange_New" xml:space="preserve"><value>PIN-ul nou (8 cifre)</value></data>
-  <data name="PinChange_Repeat" xml:space="preserve"><value>Repetă PIN-ul nou</value></data>
+  <data name="PinChange_Title" xml:space="preserve"><value>Schimbă PIN-ul cardului</value></data>
+  <data name="PinChange_Intro" xml:space="preserve"><value>Schimbă PIN-ul stocat pe cardul fizic. Păstrează cardul în cititor până la final. Salvarea sau ștergerea unui PIN pe acest dispozitiv este o acțiune separată.</value></data>
+  <data name="PinChange_Current" xml:space="preserve"><value>PIN-ul actual al cardului</value></data>
+  <data name="PinChange_New" xml:space="preserve"><value>Noul PIN al cardului (8 cifre)</value></data>
+  <data name="PinChange_Repeat" xml:space="preserve"><value>Repetă noul PIN al cardului</value></data>
   <data name="PinChange_NewFormat" xml:space="preserve"><value>PIN-ul nou trebuie să aibă exact 8 cifre.</value></data>
   <data name="PinChange_Mismatch" xml:space="preserve"><value>PIN-ul nou nu a fost repetat la fel.</value></data>
   <data name="PinChange_Same" xml:space="preserve"><value>PIN-ul nou este același cu cel actual.</value></data>
@@ -643,8 +643,8 @@ eSemnBun</value></data>
   <data name="card_forget" xml:space="preserve"><value>Uită cardul</value></data>
   <data name="card_forget_question" xml:space="preserve"><value>Uiți acest card?</value></data>
   <data name="card_remove_pin_question" xml:space="preserve"><value>Ștergi PIN-ul salvat?</value></data>
-  <data name="card_signing_pin" xml:space="preserve"><value>PIN pentru semnare</value></data>
-  <data name="card_pin_save" xml:space="preserve"><value>Salvează PIN-ul</value></data>
+  <data name="card_signing_pin" xml:space="preserve"><value>PIN salvat pe dispozitiv</value></data>
+  <data name="card_pin_save" xml:space="preserve"><value>Salvează PIN-ul pe dispozitiv</value></data>
   <data name="card_pin_confirm" xml:space="preserve"><value>Confirmă PIN-ul</value></data>
   <data name="card_pin_format" xml:space="preserve"><value>Introdu între 4 și 8 cifre.</value></data>
   <data name="card_pin_mismatch" xml:space="preserve"><value>PIN-urile nu coincid.</value></data>
@@ -790,7 +790,7 @@ eSemnBun</value></data>
   <data name="card_remove_all_pins_info" xml:space="preserve"><value>PIN-urile salvate se șterg de pe acest calculator. Cardurile și celelalte date salvate se păstrează.</value></data>
   <data name="automation_mcp_enable" xml:space="preserve"><value>Activează MCP pe acest calculator</value></data>
   <data name="card_remove_pin_info" xml:space="preserve"><value>La următoarea semnare vei introduce PIN-ul. Celelalte date salvate se păstrează.</value></data>
-  <data name="card_pin_save_hint" xml:space="preserve"><value>Windows păstrează PIN-ul acestui card pe calculator și îl eliberează cu Windows Hello. Cardul îl verifică doar la semnare. Îl poți șterge de aici.</value></data>
+  <data name="card_pin_save_hint" xml:space="preserve"><value>Introdu PIN-ul de semnare existent al cardului. Se salvează doar pe acest dispozitiv și va fi verificat de card când semnezi. Această acțiune nu schimbă PIN-ul cardului.</value></data>
   <data name="card_pin_save_failed" xml:space="preserve"><value>Nu s-a putut salva PIN-ul.</value></data>
   <data name="identity_preview_explain" xml:space="preserve"><value>Salvează o copie protejată pe acest calculator, ca să o vezi fără card.</value></data>
   <data name="identity_unlock_until_lock" xml:space="preserve"><value>Până la blocarea calculatorului</value></data>

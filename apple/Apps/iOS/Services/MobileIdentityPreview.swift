@@ -108,6 +108,8 @@ struct MobileIdentityIndex {
 final class MobileIdentityPreview {
     typealias Copy = MobileIdentityVault.Copy
     private(set) var copy: Copy?
+    private var unlocked: [String: Copy] = [:]
+    private var generation = 0
     private(set) var index = MobileIdentityIndex()
     var accounts: [String] { index.accounts }
     // An unchecked index must not briefly offer setup to returning cardholders.
@@ -123,6 +125,7 @@ final class MobileIdentityPreview {
     func refresh(_ saved: MobileIdentityIndex) {
         index = saved
         checkedAccounts = true
+        unlocked = unlocked.filter { saved.links[$0.key] != nil }
         if let copy, saved.links[copy.account] == nil { self.copy = nil }
     }
 
@@ -130,12 +133,39 @@ final class MobileIdentityPreview {
         cancel()
         automaticAttempted = true
         refresh(saved)
-        if saved.contains(result.account) { copy = result }
+        if saved.contains(result.account) {
+            unlocked[result.account] = result
+            copy = result
+        }
+    }
+
+    func cachedCopy(account: String) -> Copy? { unlocked[account] }
+
+    /// The scene discards every decrypted copy on background, lock or mode change.
+    /// A late authentication result cannot repopulate a cleared session.
+    func load(account: String, available: @MainActor () async throws -> [Copy]) async throws -> Copy? {
+        if let cached = unlocked[account] { return cached }
+        let started = generation
+        let copies = try await available()
+        try Task.checkCancellation()
+        guard started == generation else { throw CancellationError() }
+        for result in copies where index.links[result.account] != nil { unlocked[result.account] = result }
+        return unlocked[account]
     }
 
     /// A certificate with a missing or different holder cannot borrow another card's portrait.
     func matching(requiresHolder: Bool, holder: String?, certificate: Data? = nil) -> Copy? {
-        guard let copy else { return nil }
+        let candidates = certificate.map { index.candidates(for: $0) }
+        let selected: Copy?
+        if let copy, candidates.map({ $0.contains(copy.account) }) ?? true {
+            selected = copy
+        } else if let candidates, candidates.count == 1 {
+            selected = unlocked[candidates[0]]
+        } else {
+            // Unlocking every copy does not choose between unlinked documents.
+            selected = nil
+        }
+        guard let copy = selected else { return nil }
         if let certificate {
             guard index.candidates(for: certificate).contains(copy.account),
                   copy.certificateDER == nil || copy.certificateDER == certificate else { return nil }
@@ -165,6 +195,7 @@ final class MobileIdentityPreview {
             self.unlocking = false
             guard self.index.candidates(for: certificate) == [account], result?.account == account else { return }
             self.copy = result
+            if let result { self.unlocked[result.account] = result }
         }
     }
 
@@ -182,6 +213,8 @@ final class MobileIdentityPreview {
 
     func clear() {
         cancel()
+        generation += 1
+        unlocked.removeAll()
         copy = nil
         index = MobileIdentityIndex()
         checkedAccounts = false

@@ -26,8 +26,11 @@ final class MacOfflineTests: XCTestCase {
     func testNativeUSBDefaultsOnAndRememberingOffDoesNotGrantClientAccess() throws {
         try MacScreenFixture.prepare(demo: false)
         let defaults = AppPreferencesStore.defaults
-        let keys = ["experimentalTokensEnabled", "safeNetClientEnabled", "cryptoMateClientEnabled"]
+        let keys = ["experimentalTokensEnabled", "safeNetClientEnabled", "cryptoMateClientEnabled", "nativeTokenDefaultsVersion"]
         for key in keys { defaults.removeObject(forKey: key) }
+        defaults.set(false, forKey: "experimentalTokensEnabled")
+        defaults.set(true, forKey: "safeNetClientEnabled")
+        defaults.set(true, forKey: "cryptoMateClientEnabled")
         defer { for key in keys { defaults.removeObject(forKey: key) } }
         func launch() -> AppModel {
             AppModel(service: SigningService(), monitor: MockReaderMonitor(), vault: MemoryPinVault(),
@@ -41,6 +44,7 @@ final class MacOfflineTests: XCTestCase {
         XCTAssertFalse(model.service.cryptoMateClientEnabled)
         defaults.set(true, forKey: "safeNetClientEnabled")
         defaults.set(true, forKey: "cryptoMateClientEnabled")
+        defaults.removeObject(forKey: "experimentalTokensEnabled")
         let orphaned = launch()
         XCTAssertFalse(orphaned.service.safeNetClientEnabled)
         XCTAssertFalse(orphaned.service.cryptoMateClientEnabled)

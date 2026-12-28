@@ -7,11 +7,11 @@
   <data name="Status_Ready" xml:space="preserve"><value>Карта готова</value></data>
   <data name="Status_Reading" xml:space="preserve"><value>Чтение карты…</value></data>
   <data name="Card_PinForgotten" xml:space="preserve"><value>Сохранённый PIN-код удалён.</value></data>
-  <data name="PinChange_Title" xml:space="preserve"><value>Сменить PIN-код</value></data>
-  <data name="PinChange_Intro" xml:space="preserve"><value>Новый PIN-код заменяет текущий PIN-код карты в считывателе. Не вынимайте карту до окончания.</value></data>
-  <data name="PinChange_Current" xml:space="preserve"><value>Текущий PIN-код</value></data>
-  <data name="PinChange_New" xml:space="preserve"><value>Новый PIN-код (8 цифр)</value></data>
-  <data name="PinChange_Repeat" xml:space="preserve"><value>Повторите новый PIN-код</value></data>
+  <data name="PinChange_Title" xml:space="preserve"><value>Изменить ПИН карты</value></data>
+  <data name="PinChange_Intro" xml:space="preserve"><value>Изменяет ПИН на физической карте. Не вынимайте карту из считывателя до завершения. Сохранение или удаление ПИН на этом устройстве — отдельное действие.</value></data>
+  <data name="PinChange_Current" xml:space="preserve"><value>Текущий ПИН карты</value></data>
+  <data name="PinChange_New" xml:space="preserve"><value>Новый ПИН карты (8 цифр)</value></data>
+  <data name="PinChange_Repeat" xml:space="preserve"><value>Повторите новый ПИН карты</value></data>
   <data name="PinChange_NewFormat" xml:space="preserve"><value>Новый PIN-код должен состоять ровно из 8 цифр.</value></data>
   <data name="PinChange_Mismatch" xml:space="preserve"><value>Новый PIN-код повторён неверно.</value></data>
   <data name="PinChange_Same" xml:space="preserve"><value>Новый PIN-код совпадает с текущим.</value></data>
@@ -643,12 +643,12 @@ eSemnBun</value></data>
   <data name="card_forget" xml:space="preserve"><value>Забыть карту</value></data>
   <data name="card_forget_question" xml:space="preserve"><value>Забыть эту карту?</value></data>
   <data name="card_remove_pin_question" xml:space="preserve"><value>Удалить сохранённый PIN?</value></data>
-  <data name="card_signing_pin" xml:space="preserve"><value>PIN для подписи</value></data>
-  <data name="card_pin_save" xml:space="preserve"><value>Сохранить PIN-код</value></data>
+  <data name="card_signing_pin" xml:space="preserve"><value>ПИН на этом устройстве</value></data>
+  <data name="card_pin_save" xml:space="preserve"><value>Сохранить ПИН на устройстве</value></data>
   <data name="card_pin_confirm" xml:space="preserve"><value>Подтвердите PIN-код</value></data>
   <data name="card_pin_format" xml:space="preserve"><value>Введите от 4 до 8 цифр.</value></data>
   <data name="card_pin_mismatch" xml:space="preserve"><value>PIN-коды не совпадают.</value></data>
-  <data name="card_pin_remove" xml:space="preserve"><value>Удалить сохранённый PIN-код</value></data>
+  <data name="card_pin_remove" xml:space="preserve"><value>Удалить сохранённый ПИН</value></data>
   <data name="identity_title" xml:space="preserve"><value>Фото и данные с карты</value></data>
   <data name="identity_details" xml:space="preserve"><value>Данные документа</value></data>
   <data name="identity_manual" xml:space="preserve"><value>Ввести данные вручную</value></data>
@@ -790,7 +790,7 @@ eSemnBun</value></data>
   <data name="card_remove_all_pins_info" xml:space="preserve"><value>С этого компьютера будут удалены все сохранённые PIN-коды. Карты и остальные данные сохранятся.</value></data>
   <data name="automation_mcp_enable" xml:space="preserve"><value>Включить MCP на этом компьютере</value></data>
   <data name="card_remove_pin_info" xml:space="preserve"><value>При следующем подписании введите PIN. Остальные данные карты сохранятся.</value></data>
-  <data name="card_pin_save_hint" xml:space="preserve"><value>Windows хранит ПИН-код этой карты на компьютере и выдаёт его через Windows Hello. Карта проверяет его только при подписании. Удалить его можно здесь.</value></data>
+  <data name="card_pin_save_hint" xml:space="preserve"><value>Введите существующий ПИН подписи карты. Он сохраняется только на этом устройстве и проверяется картой при подписании. Это не изменяет ПИН карты.</value></data>
   <data name="card_pin_save_failed" xml:space="preserve"><value>Не удалось сохранить PIN-код.</value></data>
   <data name="identity_preview_explain" xml:space="preserve"><value>Сохраните защищённую копию на этом компьютере, чтобы просматривать её без карты.</value></data>
   <data name="identity_unlock_until_lock" xml:space="preserve"><value>До блокировки компьютера</value></data>

@@ -9,6 +9,7 @@ struct MacSavedCardsView: View {
     @State private var removal: SavedCardRemoval?
     @State private var readerRequest: ReaderRequest?
     @State private var preview: CardRecord?
+    @State private var changingPIN: CardSlot?
 
     var body: some View {
         let cards = model.registeredCards
@@ -38,7 +39,7 @@ struct MacSavedCardsView: View {
                     }
                     ForEach(cards) { card in
                         MacCardRow(record: card, expanded: $expanded, removal: $removal,
-                                   readerRequest: $readerRequest, preview: $preview)
+                                   readerRequest: $readerRequest, preview: $preview, changingPIN: $changingPIN)
                     }
                     if pins.count > 1 {
                         Button(L10n.text(.ui_delete_all_pins), role: .destructive) { removal = .allPINs(pins) }
@@ -57,6 +58,7 @@ struct MacSavedCardsView: View {
             expanded = current.first { $0 == model.certificate?.sha1Hex } ?? current.first
         }
         .sheet(item: $readerRequest) { ReaderRequestSheet(request: $0) }
+        .sheet(item: $changingPIN) { ChangePINView(card: $0).environment(model).appPreferences() }
         .sheet(item: $preview) { record in
             if model.demoMode { MacDemoDocumentSheet(account: record.id) }
             else { RegisteredCopySheet(record: record) }
@@ -80,6 +82,7 @@ private struct MacCardRow: View {
     @Binding var removal: SavedCardRemoval?
     @Binding var readerRequest: ReaderRequest?
     @Binding var preview: CardRecord?
+    @Binding var changingPIN: CardSlot?
     @Environment(AppModel.self) private var model
     @State private var showCertificate = false
     @State private var touchID = false
@@ -153,6 +156,16 @@ private struct MacCardRow: View {
                             .accessibilityIdentifier("savedCard.savePIN.\(record.id)")
                         } else {
                             Text(L10n.text(.card_pin_not_saved)).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let slot = model.pinChangeCard, let live = slot.certificate,
+                       live.sha1Hex == record.id, cert?.der == live.der {
+                        separator
+                        row("lock.rotation", .pin_change_title) {
+                            Button(L10n.text(.pin_change_title)) { changingPIN = slot }
+                                .buttonStyle(.bordered)
+                                .disabled(!model.canChangeCardPIN(for: slot))
+                                .accessibilityIdentifier("savedCard.changePIN.\(record.id)")
                         }
                     }
                     if let cert {

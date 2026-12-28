@@ -93,6 +93,12 @@ struct MobileIdentityEntry: View {
                 draft.holder = expectedHolderID
             }
         }
+        .onChange(of: focus) { previous, _ in
+            // Format after editing ends. Rewriting the binding while the keypad
+            // is inserting digits can move the cursor on a separator boundary.
+            if previous == .birth { draft.birth = Self.printedDate(draft.birth) }
+            if previous == .expiry { draft.expiry = Self.printedDate(draft.expiry) }
+        }
         .fullScreenCover(isPresented: $camera) {
             MobileIdentityCamera(expectedHolderID: expectedHolderID ?? draft.holder) { result in
                 guard camera else { return }
@@ -214,7 +220,7 @@ struct MobileIdentityEntry: View {
             Label(L10n.text(title), systemImage: "\(field.rawValue).circle.fill")
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.brand)
             TextField(field == .number ? "E12345678" : L10n.text(.identity_date_hint),
-                      text: field == .number ? value : dateEntry(value))
+                      text: value)
                 .textFieldStyle(.roundedBorder)
                 .font(.body.monospacedDigit())
                 .keyboardType(field == .number ? .asciiCapable : .numberPad)
@@ -231,26 +237,9 @@ struct MobileIdentityEntry: View {
         }
     }
 
-    /// Add separators for the numeric keypad. Preserve other pasted formats for the
-    /// shared manual parser rather than silently dropping unexpected characters.
-    private func dateEntry(_ value: Binding<String>) -> Binding<String> {
-        Binding(get: { value.wrappedValue }, set: { text in
-            let bytes = Array(text.utf8.prefix(11))
-            guard bytes.count <= 10, bytes.enumerated().allSatisfy({ index, byte in
-                (48...57).contains(byte) || (byte == 46 && (index == 2 || index == 5))
-            }) else {
-                value.wrappedValue = text
-                return
-            }
-            let digits = bytes.filter { $0 != 46 }
-            guard digits.count <= 8 else { value.wrappedValue = text; return }
-            var formatted = [UInt8]()
-            for (index, digit) in digits.enumerated() {
-                if index == 2 || index == 4 { formatted.append(46) }
-                formatted.append(digit)
-            }
-            value.wrappedValue = String(decoding: formatted, as: UTF8.self)
-        })
+    private static func printedDate(_ text: String) -> String {
+        guard text.utf8.count == 8, text.utf8.allSatisfy({ (48...57).contains($0) }) else { return text }
+        return "\(text.prefix(2)) \(text.dropFirst(2).prefix(2)) \(text.suffix(4))"
     }
 
     private var validated: IdentityDocumentScan.Fields? {

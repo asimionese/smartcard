@@ -1520,29 +1520,29 @@ enum L10n {
     "ru": "Удалить сохранённый PIN-код"
   },
   "pin_change_title": {
-    "ro": "Schimbă PIN-ul",
-    "en": "Change PIN",
-    "ru": "Сменить PIN-код"
+    "ro": "Schimbă PIN-ul cardului",
+    "en": "Change card PIN",
+    "ru": "Изменить ПИН карты"
   },
   "pin_change_intro": {
-    "ro": "PIN-ul nou înlocuiește PIN-ul actual al cardului din cititor. Ține cardul în cititor până la final.",
-    "en": "The new PIN replaces the current PIN of the card in the reader. Keep the card in the reader until the end.",
-    "ru": "Новый PIN-код заменяет текущий PIN-код карты в считывателе. Не вынимайте карту до окончания."
+    "ro": "Schimbă PIN-ul stocat pe cardul fizic. Păstrează cardul în cititor până la final. Salvarea sau ștergerea unui PIN pe acest dispozitiv este o acțiune separată.",
+    "en": "Changes the PIN stored on the physical card. Keep the card in the reader until finished. Saving or removing a PIN on this device is a separate action.",
+    "ru": "Изменяет ПИН на физической карте. Не вынимайте карту из считывателя до завершения. Сохранение или удаление ПИН на этом устройстве — отдельное действие."
   },
   "pin_change_current": {
-    "ro": "PIN-ul actual",
-    "en": "Current PIN",
-    "ru": "Текущий PIN-код"
+    "ro": "PIN-ul actual al cardului",
+    "en": "Current card PIN",
+    "ru": "Текущий ПИН карты"
   },
   "pin_change_new": {
-    "ro": "PIN-ul nou (8 cifre)",
-    "en": "New PIN (8 digits)",
-    "ru": "Новый PIN-код (8 цифр)"
+    "ro": "Noul PIN al cardului (8 cifre)",
+    "en": "New card PIN (8 digits)",
+    "ru": "Новый ПИН карты (8 цифр)"
   },
   "pin_change_repeat": {
-    "ro": "Repetă PIN-ul nou",
-    "en": "Repeat the new PIN",
-    "ru": "Повторите новый PIN-код"
+    "ro": "Repetă noul PIN al cardului",
+    "en": "Repeat new card PIN",
+    "ru": "Повторите новый ПИН карты"
   },
   "pin_change_new_format": {
     "ro": "PIN-ul nou trebuie să aibă exact 8 cifre.",
@@ -4165,19 +4165,19 @@ enum L10n {
     "ru": "Сделать основной"
   },
   "linux_cards_set_pin": {
-    "ro": "Setează PIN-ul",
-    "en": "Set PIN",
-    "ru": "Сохранить ПИН"
+    "ro": "Salvează PIN-ul pe dispozitiv",
+    "en": "Save PIN on device",
+    "ru": "Сохранить ПИН на устройстве"
   },
   "linux_cards_pin_hint": {
-    "ro": "PIN-ul este păstrat în portchei și va fi verificat la prima semnare.",
-    "en": "The keyring stores this PIN. The card will check it when you sign.",
-    "ru": "ПИН сохраняется в связке ключей и будет проверен картой при подписании."
+    "ro": "Introdu PIN-ul de semnare existent al cardului. Se salvează doar pe acest dispozitiv și va fi verificat de card când semnezi. Această acțiune nu schimbă PIN-ul cardului.",
+    "en": "Enter the card’s existing signing PIN. It is saved only on this device and checked by the card when you sign. This does not change the card PIN.",
+    "ru": "Введите существующий ПИН подписи карты. Он сохраняется только на этом устройстве и проверяется картой при подписании. Это не изменяет ПИН карты."
   },
   "linux_cards_pin": {
-    "ro": "PIN",
-    "en": "PIN",
-    "ru": "ПИН"
+    "ro": "PIN salvat pe dispozitiv",
+    "en": "PIN saved on this device",
+    "ru": "ПИН на этом устройстве"
   },
   "linux_cards_show": {
     "ro": "Vezi detaliile",
@@ -4380,9 +4380,9 @@ enum L10n {
     "ru": "Срок документа"
   },
   "linux_set_pin": {
-    "ro": "Setează PIN-ul",
-    "en": "Set PIN",
-    "ru": "Задать PIN-код"
+    "ro": "Salvează PIN-ul pe dispozitiv",
+    "en": "Save PIN on device",
+    "ru": "Сохранить ПИН на устройстве"
   },
   "automation_mcp_title": {
     "ro": "Server MCP local",

@@ -89,6 +89,9 @@ public sealed class DesktopPinChangeTests
         Assert.Null(CardPinChangeTarget.Capture(card with { Reader = "" }, false, false));
         Assert.Null(CardPinChangeTarget.Capture(card with { Problem = CardErrorKind.NoCard }, false, false));
         Assert.Null(CardPinChangeTarget.Capture(card with { Certificate = null }, false, false));
+        foreach (var token in new[] { certificate with { IsEPass2003 = true }, certificate with { IsIDPrime = true },
+                     certificate with { IsSafeNetClient = true }, certificate with { IsCryptoMateClient = true } })
+            Assert.Null(CardPinChangeTarget.Capture(card with { Certificate = token }, false, false));
         var target = Assert.IsType<CardPinChangeTarget>(CardPinChangeTarget.Capture(card, false, false));
 
         Assert.True(target.Matches(card, false, false));

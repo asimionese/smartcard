@@ -32,6 +32,7 @@ func showSavedCards(parent: Widget, controller: AppController) {
     var insertions = [CardSlot]()
     var previousBusy: Bool?
     var phoneSelection: PhoneCardSelection?
+    var changePIN: ChangePINDialog?
     let token = controller.observe {
         let busy = controller.isSigning || controller.bridgeSigning || directory.busy || controller.phone.stage != nil
         let selection = PhoneCardSelection(controller)
@@ -121,6 +122,16 @@ func showSavedCards(parent: Widget, controller: AppController) {
                 (slot == nil && !controller.isDemo ? .linux_cards_connect : nil)
             gtk_list_box_append(list.opaque, actionRow(title: L10n.text(.linux_cards_pin),
                 subtitle: pinInfo.map { L10n.text($0) }, icon: "dialog-password-symbolic", suffix: suffix))
+            if let target = controller.pinChangeTarget, let certificate, target.certificateDER == certificate.der,
+               certificate.sha1Hex == card.id {
+                let change = button(L10n.text(.pin_change_title)) {
+                    guard changePIN == nil else { return }
+                    changePIN = ChangePINDialog(controller: controller, target: target, parent: parent) { changePIN = nil }
+                }
+                setSensitive(change, controller.canChangeCardPIN)
+                gtk_list_box_append(list.opaque, actionRow(title: L10n.text(.pin_change_title),
+                    icon: "document-edit-symbolic", suffix: [change]))
+            }
             if let certificate {
                 let details = adw_expander_row_new()!
                 adw_preferences_row_set_title(details.cast(), L10n.text(.ui_signing_certificate))

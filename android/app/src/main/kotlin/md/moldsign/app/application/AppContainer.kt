@@ -65,6 +65,17 @@ class AppContainer(
         { availabilityChanged, accepted -> AndroidPhoneSignerPeripheral(app, availabilityChanged, accepted) }
     },
 ) {
+    init {
+        val settings = app.getSharedPreferences("settings", 0)
+        if (settings.getInt("nativeTokenDefaultsVersion", 0) < 1) {
+            // Older versions persisted their former off-by-default value.
+            // Apply the owner's new default once; later explicit opt-outs survive.
+            settings.edit(commit = true) {
+                putBoolean(EXPERIMENTAL_TOKENS, true)
+                putInt("nativeTokenDefaultsVersion", 1)
+            }
+        }
+    }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val readerMonitor: ReaderGateway = if (userDemoMode) DemoReaderGateway() else readerFactory(app, scope)
     val consentBroker = ConsentBroker()
