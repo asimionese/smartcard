@@ -27,7 +27,7 @@ Install the x86-64 desktop package for your distribution from [Downloads](/downl
 
 The host needs a running PC/SC service and CCID driver. Ubuntu: `sudo apt install pcscd libccid`. Fedora: `sudo dnf install pcsc-lite pcsc-lite-ccid`. Enable socket activation with `sudo systemctl enable --now pcscd.socket`. Run the desktop app in your graphical session; SSH reader-access policy can differ.
 
-**Minimum requirements for the 0.2.25 x86-64 downloads**
+**Minimum requirements for the 0.2.26 x86-64 downloads**
 
 | Edition | Minimum system or runtime |
 | --- | --- |
@@ -38,4 +38,4 @@ The host needs a running PC/SC service and CCID driver. Ubuntu: `sudo apt instal
 | Project’s Arch CLI package feed | glibc 2.39+ |
 | Flatpak desktop | Flatpak and the GNOME 51 runtime, plus PC/SC on the host. A minimum host distribution version has not been verified. |
 
-All published Linux downloads are x86-64 only. These are package and library requirements checked in the published 0.2.25 downloads, not a test matrix for every distribution version. Source builds can have different requirements.
+All published Linux downloads are x86-64 only. These are package and library requirements checked in the published 0.2.26 downloads, not a test matrix for every distribution version. Source builds can have different requirements.

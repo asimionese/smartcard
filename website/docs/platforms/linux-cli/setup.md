@@ -16,9 +16,9 @@ Install, connect a reader and choose your card.
 
 ## Install and discover what your executable supports
 
-For version 0.2.25, the prebuilt x86-64 CLI DEB requires Ubuntu 24.04+ or Debian 13+; the RPM requires Fedora 39+. The TAR.GZ requires glibc 2.38+, libstdc++ with GLIBCXX 3.4.30+, OpenSSL 3, libxml2, zlib and pcsc-lite (`libpcsclite.so.1`). It is not an Alpine/musl build. The project’s Arch package feed has its own minimum: glibc 2.39+.
+For version 0.2.26, the prebuilt x86-64 CLI DEB requires Ubuntu 24.04+ or Debian 13+; the RPM requires Fedora 39+. The TAR.GZ requires glibc 2.38+, libstdc++ with GLIBCXX 3.4.30+, OpenSSL 3, libxml2, zlib and pcsc-lite (`libpcsclite.so.1`). It is not an Alpine/musl build. The project’s Arch package feed has its own minimum: glibc 2.39+.
 
-These are dependency floors checked in the published 0.2.25 files, not a test matrix for every distribution version. Source builds can have different requirements.
+These are dependency floors checked in the published 0.2.26 files, not a test matrix for every distribution version. Source builds can have different requirements.
 
 Choose the CLI package on [Downloads](/downloads/). The following example uses APT.
 
