@@ -166,6 +166,7 @@ internal fun SigningIdentityHome(vm: MainViewModel, nfc: Boolean, idle: Boolean,
                     modifier = Modifier.testTag("sign.insertCard"))
             }
         }
+        if (!nfc) CardPinChangeAction(vm, selected, enabled, "sign.changePin")
     }
     // Freeze the requested identity while the sheet is open, including while a reader is removed.
     if (showing) {

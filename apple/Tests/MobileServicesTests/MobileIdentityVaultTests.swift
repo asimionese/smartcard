@@ -478,6 +478,52 @@ final class MobileIdentityVaultTests: XCTestCase {
     }
 
     @MainActor
+    func testOneLocalUnlockMakesAllAvailableCopiesVisibleUntilTheSessionEnds() async throws {
+        let preview = MobileIdentityPreview()
+        let first = MobileIdentityVault.Copy(try example())
+        let second = MobileIdentityVault.Copy(try example(second: true))
+        preview.refresh([first.account, second.account])
+        var authentications = 0
+        let opened = try await preview.load(account: first.account) {
+            authentications += 1
+            return [first, second]
+        }
+        XCTAssertEqual(opened?.account, first.account)
+        let other = try await preview.load(account: second.account) {
+            XCTFail("Switching cards must not request Face ID again")
+            return []
+        }
+        XCTAssertEqual(other?.account, second.account)
+        XCTAssertEqual(authentications, 1)
+        preview.refresh([second.account])
+        XCTAssertNil(preview.cachedCopy(account: first.account))
+        XCTAssertNotNil(preview.cachedCopy(account: second.account))
+        preview.clear()
+        XCTAssertNil(preview.cachedCopy(account: second.account))
+        preview.refresh([second.account])
+        _ = try await preview.load(account: second.account) {
+            authentications += 1
+            return [second]
+        }
+        XCTAssertEqual(authentications, 2)
+    }
+
+    @MainActor
+    func testLockRejectsALateBatchUnlock() async throws {
+        let preview = MobileIdentityPreview()
+        let copy = MobileIdentityVault.Copy(try example())
+        preview.refresh([copy.account])
+        do {
+            _ = try await preview.load(account: copy.account) {
+                preview.clear()
+                return [copy]
+            }
+            XCTFail("A late authentication must not reopen locked details")
+        } catch is CancellationError { }
+        XCTAssertNil(preview.cachedCopy(account: copy.account))
+    }
+
+    @MainActor
     func testPreviewRejectsStaleAuthenticationAndForgetsDeletedCopy() async throws {
         let preview = MobileIdentityPreview()
         let result = MobileIdentityVault.Copy(try example())

@@ -18,7 +18,7 @@ public sealed class CardPinChangeTarget
 
     public static CardPinChangeTarget? Capture(WalletCard? selected, bool usePhone, bool isDemo)
     {
-        if (usePhone || selected is not { Problem: null, Certificate: { } certificate } ||
+        if (usePhone || selected is not { Problem: null, Certificate: { } certificate } || certificate.IsUsbToken ||
             string.IsNullOrWhiteSpace(selected.Reader) || string.IsNullOrWhiteSpace(certificate.Sha1)) return null;
         if (isDemo ? Identity.DemoIdentity.Person(certificate) is null : certificate.Der.Length == 0) return null;
         return new CardPinChangeTarget(selected, certificate);

@@ -212,7 +212,7 @@ struct IdentitySession: View {
                 return
             case .saved(let account):
                 guard accounts.contains(account) else { error = L10n.text(.identity_preview_failed); return }
-                if let copy = preview.copy, copy.account == account { result = .saved(copy) }
+                if let copy = preview.cachedCopy(account: account) { result = .saved(copy) }
                 else { unlock(account) }
                 return
             case .nfc:
@@ -594,7 +594,9 @@ struct IdentitySession: View {
                 return
                 #endif
             } else {
-                result = try await vault.load(account: account, reason: L10n.text(.mobile_identity_unlock))
+                result = try await preview.load(account: account) {
+                    try await vault.loadAll(account: account, reason: L10n.text(.mobile_identity_unlock))
+                }
             }
             try Task.checkCancellation()
             guard let result else { throw MobileIdentityVault.Failure.invalidCopy }

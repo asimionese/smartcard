@@ -73,7 +73,7 @@ final class IdentityUnlockSessionTests: XCTestCase {
         let time = Time()
         let session = IdentityUnlockSession(minutes: -1, now: { time.now })
         let original = try await read(session, first)
-        try await read(session, second, account: "second")
+        try await read(session, second, account: "second", reusing: original)
         time.advance(86_400)
         session.expireDue()
         try await read(session, first, reusing: original)
@@ -95,17 +95,17 @@ final class IdentityUnlockSessionTests: XCTestCase {
         XCTAssertFalse(session.isUnlocked)
     }
 
-    func testSameAccountDoesNotAuthorizeAnotherCertificate() async throws {
+    func testOneAuthenticationStillReadsEachCertificatesOwnItem() async throws {
         let session = IdentityUnlockSession()
         let original = try await read(session, first)
-        let other = try await read(session, second)
-        XCTAssertFalse(original === other)
+        let other = try await read(session, second, reusing: original)
+        XCTAssertTrue(original === other)
         session.forget(account: "first")
         XCTAssertFalse(session.contains(first))
         XCTAssertFalse(session.contains(second))
     }
 
-    func testLocalCopyCannotUnlockLiveCardAndExpiresIndependently() async throws {
+    func testLocalCopySharesAuthenticationButCannotSilentlyAuthorizeANewLiveSelection() async throws {
         let time = Time()
         let session = IdentityUnlockSession(minutes: 1, now: { time.now })
         var local: LAContext?
@@ -124,8 +124,8 @@ final class IdentityUnlockSessionTests: XCTestCase {
             XCTFail("An offline copy authorized a reader")
         } catch is CancellationError {}
         time.advance(30)
-        let live = try await read(session, first)
-        XCTAssertFalse(live === local)
+        let live = try await read(session, first, reusing: local)
+        XCTAssertTrue(live === local)
         _ = try await session.loadLocalCopy(account: "first") { context, reused in
             XCTAssertTrue(reused && local === context)
             return "local"
@@ -133,7 +133,8 @@ final class IdentityUnlockSessionTests: XCTestCase {
         time.advance(30)
         session.expireDue()
         XCTAssertEqual(expired, ["first"])
-        try await read(session, first, reusing: live)
+        XCTAssertFalse(session.contains(first))
+        try await read(session, first)
         session.forget(account: "first")
         XCTAssertFalse(session.isUnlocked)
     }
@@ -159,15 +160,15 @@ final class IdentityUnlockSessionTests: XCTestCase {
         let session = IdentityUnlockSession(minutes: 1, now: { time.now })
         var expired: [Data] = []
         session.onExpire = { expired.append($0) }
-        try await read(session, first)
+        let original = try await read(session, first)
         time.advance(30)
-        let other = try await read(session, second, account: "second")
+        try await read(session, second, account: "second", reusing: original)
         time.advance(30)
         session.expireDue()
-        XCTAssertEqual(expired, [first])
-        XCTAssertTrue(session.isUnlocked)
-        try await read(session, second, account: "second", reusing: other)
+        XCTAssertEqual(Set(expired), Set([first, second]))
+        XCTAssertFalse(session.isUnlocked)
         let newFirst = try await read(session, first)
+        try await read(session, second, account: "second", reusing: newFirst)
         session.forget(account: "second")
         XCTAssertFalse(session.contains(second))
         try await read(session, first, reusing: newFirst)

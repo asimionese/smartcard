@@ -247,12 +247,22 @@ struct MobileIdentityVault: Sendable {
         }
     }
 
-    /// Each explicit unlock gets a fresh context. Cancellation must also dismiss the system prompt.
+    /// Transfers and other explicit protected operations still authenticate independently.
     func load(account: String, reason: String) async throws -> Copy? {
+        try await loadCopies(account: account, reason: reason, all: false).first
+    }
+
+    /// One local unlock opens the available saved copies with the same authenticated
+    /// context. No PIN item or chip operation is included in this authorization.
+    func loadAll(account: String, reason: String) async throws -> [Copy] {
+        try await loadCopies(account: account, reason: reason, all: true)
+    }
+
+    private func loadCopies(account: String, reason: String, all: Bool) async throws -> [Copy] {
         try Task.checkCancellation()
         guard Self.validAccount(account), !reason.isEmpty else { throw Failure.invalidCopy }
         let indexed = SecItemCopyMatching(query(account, index: true) as CFDictionary, nil)
-        if indexed == errSecItemNotFound { return nil }
+        if indexed == errSecItemNotFound { return [] }
         guard indexed == errSecSuccess else { throw Failure.unavailable }
         let context = LAContext()
         defer { context.invalidate() }
@@ -270,6 +280,21 @@ struct MobileIdentityVault: Sendable {
         }
         try Task.checkCancellation()
         context.interactionNotAllowed = true
+        let requested = try readCopy(account: account, context: context)
+        guard let requested else { return [] }
+        guard all else { return [requested] }
+        var copies = [requested]
+        for other in accounts() where other != account {
+            try Task.checkCancellation()
+            // A damaged optional copy must not prevent opening the requested card.
+            if let copy = try? readCopy(account: other, context: context) { copies.append(copy) }
+        }
+        try Task.checkCancellation()
+        return copies
+    }
+
+    private func readCopy(account: String, context: LAContext) throws -> Copy? {
+        try Task.checkCancellation()
         var search = query(account)
         search[kSecUseAuthenticationContext as String] = context
         search[kSecReturnData as String] = true

@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace MoldSign.Desktop.Identity;
 
 /// <summary>
-/// How long the owner's confirmation (Windows Hello) covers the saved copy of one card. Every presentation still reads
+/// How long the owner's confirmation (Windows Hello) covers saved card photos and details. Every presentation still reads
 /// the protected copy again; nothing here holds document data. A Settings grant for a disconnected copy never authorizes
 /// a live card. Every member is used on one thread, the one that owns <c>context</c> (the UI thread); the expiry events
 /// are raised there.
@@ -103,6 +103,7 @@ public sealed class IdentityUnlockSession
         cancellation.ThrowIfCancellationRequested();
         ExpireDue();
         var prior = _grants.GetValueOrDefault(scope);
+        var authorization = prior ?? _grants.Values.FirstOrDefault(Active);
         if (account.Length == 0 || _pending is not null || (prior is not null && prior.Account != account) || (silent && prior is null))
             throw new OperationCanceledException();
         var grant = prior ?? new Grant(account, certificate);
@@ -112,7 +113,7 @@ public sealed class IdentityUnlockSession
         try
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, grant.Revocation.Token);
-            value = await read(prior is not null, linked.Token);
+            value = await read(authorization is not null, linked.Token);
             cancellation.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_pending, grant)) throw new OperationCanceledException();
             if (value is null) return null;
@@ -122,8 +123,10 @@ public sealed class IdentityUnlockSession
             }
             else if (Minutes != 0)
             {
+                if (authorization is not null && (!_grants.Values.Contains(authorization) || !Active(authorization)))
+                    throw new OperationCanceledException();
                 // A reconnect or a background refresh must never extend the original deadline.
-                grant.Deadline = Minutes > 0 ? Clock + TimeSpan.FromMinutes(Minutes) : null;
+                grant.Deadline = authorization?.Deadline ?? (Minutes > 0 ? Clock + TimeSpan.FromMinutes(Minutes) : null);
                 _grants[scope] = grant;
                 ScheduleExpiration();
             }

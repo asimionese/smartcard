@@ -19,6 +19,20 @@ import org.junit.Test
 
 /** Settings pages, the signing-method choices and the card sheets, driven like a user would. */
 class SettingsAndSigningUiTest : AppUiTest() {
+    @Test fun changeCardPinIsAvailableDirectlyOnSignOnlyForAReader() {
+        launch("cards", "sign").use { scenario ->
+            scenario.onActivity { vm(it).selectSigningMethod(MainViewModel.SigningMethod.NFC) }
+            compose.waitForIdle()
+            assertFalse(showsTag("sign.changePin"))
+            clickTag("sign.method")
+            clickTag("sign.reader")
+            clickTag("sign.changePin")
+            awaitTag("pinChange.current")
+            assertTrue(shows(string(R.string.pin_change_intro)))
+            clickTag("settings.close")
+            compose.waitUntil(30_000) { !showsTag("pinChange.sheet") }
+        }
+    }
     @Test fun settingsPagesOpenAndClose() {
         launch("cards", "settings").use {
             clickTag("settings.signingMethod")
@@ -88,7 +102,7 @@ class SettingsAndSigningUiTest : AppUiTest() {
         launchRecreatable("cards", "settings").let { scenario ->
             assertTrue(showsTag("settings.experimentalTokens"))
             val preferences = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
-            assertFalse(preferences.contains("experimentalTokens"))
+            assertTrue(preferences.getBoolean("experimentalTokens", false))
             assertTrue(app.container.experimentalTokens)
             scenario.onActivity { activity ->
                 val model = vm(activity)

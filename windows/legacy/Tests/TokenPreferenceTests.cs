@@ -27,9 +27,14 @@ public sealed class TokenPreferenceTests
         Assert.True(older.ExperimentalTokens);
         Assert.False(older.SafeNetClient);
         Assert.False(older.CryptoMateClient);
+        settings.ExperimentalTokens = false;
+        var beforeDefaultChange = Reload(settings, omitMigration: true);
+        Assert.True(beforeDefaultChange.ExperimentalTokens);
+        Assert.False(beforeDefaultChange.SafeNetClient);
+        Assert.False(Reload(new AppPreferences { ExperimentalTokens = false }).ExperimentalTokens);
     }
 
-    private static AppPreferences Reload(AppPreferences settings, bool omitUsbSwitch = false)
+    private static AppPreferences Reload(AppPreferences settings, bool omitUsbSwitch = false, bool omitMigration = false)
     {
         var serializer = new DataContractSerializer(typeof(AppPreferences));
         using var data = new MemoryStream();
@@ -37,6 +42,7 @@ public sealed class TokenPreferenceTests
         data.Position = 0;
         var root = XElement.Load(data);
         if (omitUsbSwitch) root.Element(root.Name.Namespace + nameof(AppPreferences.ExperimentalTokens))!.Remove();
+        if (omitMigration) root.Element(root.Name.Namespace + nameof(AppPreferences.NativeTokenDefaultsVersion))!.Remove();
         using var reader = root.CreateReader();
         return (AppPreferences)serializer.ReadObject(reader)!;
     }

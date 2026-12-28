@@ -457,3 +457,24 @@ settings, confirmation, cold-launch persistence, preview batch, system share cho
 demo. The rendered floating action is omitted from this emulator's UIAutomator hierarchy, so its
 activation uses a native touch at the screenshot-verified position. For an explicitly installed,
 locally signed Release validation APK, pass `--allow-release`. No physical device is accepted.
+
+### Optimized card-detail regression on a phone
+
+Use an explicit Android 14+ device serial and the isolated Release install. It has the
+same R8 and resource shrinking as distribution, a separate `.nfctest` application ID
+and a local test signature. The Play app and its saved cards remain intact.
+
+```bash
+./gradlew -PoptimizedTestInstall=true :app:assembleRelease :app:assembleReleaseAndroidTest
+adb -s SERIAL install -r app/build/outputs/apk/release/app-release.apk
+adb -s SERIAL install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+adb -s SERIAL shell am instrument -w -r \
+  md.esemnbun.app.nfctest.test/md.moldsign.app.ReleaseIdentityInstrumentation
+```
+
+The Android-only driver navigates the actual app, types both dates a digit at a time,
+opens/closes the back camera twice and supplies a generated TD1 image as the system
+photo picker's result. It verifies the OCR fields without requesting a card read or PIN.
+It never links against renamed app or Kotlin classes. This catches release-only OCR
+initialization failures: ML Kit registrar classes need their reflective constructors
+preserved in `app/proguard-rules.pro`. Test packages are not distribution artifacts.

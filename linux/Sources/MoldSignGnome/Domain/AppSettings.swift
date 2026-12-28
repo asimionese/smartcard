@@ -15,6 +15,7 @@ struct AppSettings: Codable, Equatable {
     var showWindowAtLaunch = true
     /// Native USB profiles are available unless the user disables them.
     var experimentalTokensEnabled = true
+    var nativeTokenDefaultsVersion = 1
     /// Separate opt-ins for each installed desktop token client.
     var safeNetClientEnabled = false
     var cryptoMateClientEnabled = false
@@ -35,7 +36,7 @@ struct AppSettings: Codable, Equatable {
     var diagnosticLogEnabled = false
 
     private enum CodingKeys: String, CodingKey {
-        case safeNetClientEnabled, cryptoMateClientEnabled
+        case safeNetClientEnabled, cryptoMateClientEnabled, nativeTokenDefaultsVersion
         case mcp, browserStampsEnabled, bridgeEnabled, legacyDesktopClientEnabled, runInBackground, showOnCardInsertion, launchAtLogin, showWindowAtLaunch, experimentalTokensEnabled, onboardingCompleted, theme, language, signWithPhone, browserExternal, signatureReason, stampPicture, stampShowsAppName, diagnosticLogEnabled
     }
 
@@ -53,7 +54,8 @@ struct AppSettings: Codable, Equatable {
         launchAtLogin = try values.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? false
         showWindowAtLaunch = try values.decodeIfPresent(Bool.self, forKey: .showWindowAtLaunch) ?? true
         let savedTokens = try values.decodeIfPresent(Bool.self, forKey: .experimentalTokensEnabled)
-        experimentalTokensEnabled = savedTokens ?? true
+        let defaultsVersion = try values.decodeIfPresent(Int.self, forKey: .nativeTokenDefaultsVersion) ?? 0
+        experimentalTokensEnabled = defaultsVersion >= 1 ? savedTokens ?? true : true
         // A missing USB preference must never activate a previously dormant client.
         safeNetClientEnabled = try savedTokens == true && values.decodeIfPresent(Bool.self, forKey: .safeNetClientEnabled) == true
         cryptoMateClientEnabled = try savedTokens == true && values.decodeIfPresent(Bool.self, forKey: .cryptoMateClientEnabled) == true

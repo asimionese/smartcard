@@ -111,6 +111,15 @@ internal sealed class SavedCardsPanel : StackPanel
         var content = new StackPanel { Spacing = 14 };
         content.Children.Add(DetailsRow(card, certificate));
         content.Children.Add(PinRow(card, certificate));
+        var pinTarget = CardPinChangeTarget.Capture(AppState.Current.SelectedCard, _services.UsePhone, _services.IsDemo);
+        if (pinTarget is not null && certificate is not null && pinTarget.Certificate.Sha1 == card.Id &&
+            pinTarget.Certificate.Der.AsSpan().SequenceEqual(certificate.Der))
+        {
+            var change = new Button { Content = Loc.Get("PinChange_Title"), IsEnabled = !_services.IsOperationActive };
+            AutomationProperties.SetAutomationId(change, "SavedCardChangePin");
+            change.Click += async (_, _) => { await ChangePinDialog.ShowAsync(this, pinTarget); Show(); };
+            content.Children.Add(change);
+        }
         if (certificate is not null) content.Children.Add(Certificate(certificate));
         else content.Children.Add(Text(Loc.Get("card_insert_same"), caption: true));
         var menu = new MenuFlyout();
@@ -316,7 +325,7 @@ internal sealed class SavedCardsPanel : StackPanel
     {
         if (_busy || _services.IsDemo) return;
         _busy = true;
-        var pin = new PasswordBox { Header = Loc.Get("card_signing_pin"), MaxLength = 8 };
+        var pin = new PasswordBox { Header = Loc.Get("PinChange_Current"), MaxLength = 8 };
         var again = new PasswordBox { Header = Loc.Get("card_pin_confirm"), MaxLength = 8 };
         try
         {

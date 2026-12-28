@@ -562,7 +562,7 @@ final class AppControllerTests: GnomeTestCase {
         XCTAssertTrue(service.experimentalTokens)
         XCTAssertFalse(service.safeNetClientEnabled)
         XCTAssertFalse(service.cryptoMateClientEnabled)
-        for json in ["{}", #"{"safeNetClientEnabled":true,"cryptoMateClientEnabled":true}"#] {
+        for json in ["{}", #"{"experimentalTokensEnabled":false,"safeNetClientEnabled":true,"cryptoMateClientEnabled":true}"#] {
             let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
             XCTAssertTrue(settings.experimentalTokensEnabled)
             XCTAssertFalse(settings.safeNetClientEnabled)

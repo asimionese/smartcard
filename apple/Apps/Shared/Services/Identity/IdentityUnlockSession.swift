@@ -3,8 +3,8 @@ import Foundation
 import LocalAuthentication
 import Observation
 
-/// Each presentation still reads the protected item from Keychain. A Settings
-/// grant for an older, disconnected copy can never authorize a live card.
+/// Each presentation still reads its own protected item from Keychain. One local
+/// authentication covers saved photos and details until the original deadline.
 @MainActor @Observable
 final class IdentityUnlockSession {
     typealias Reader = @MainActor (LAContext, Bool) async throws -> String?
@@ -80,30 +80,38 @@ final class IdentityUnlockSession {
         guard !account.isEmpty, pending == nil else { throw CancellationError() }
         let prior = grants[scope]
         guard prior == nil || prior?.account == account, !silent || prior != nil else { throw CancellationError() }
-        let context = prior?.context ?? LAContext()
+        let authorization = prior ?? grants.values.first { grant in
+            grant.deadline.map { $0 > now() } ?? true
+        }
+        let context = authorization?.context ?? LAContext()
         pending = (account, context)
         var keep = false
         defer {
             if pending?.context === context { pending = nil }
             if !keep {
-                context.invalidate()
                 if grants[scope]?.context === context {
                     grants[scope] = nil
                     scheduleExpiration()
                     expired(scope)
                 }
+                if !grants.values.contains(where: { $0.context === context }) { context.invalidate() }
             }
         }
 
-        let value = try await read(context, prior != nil)
+        let value = try await read(context, authorization != nil)
         try Task.checkCancellation()
         guard pending?.context === context else { throw CancellationError() }
         guard let value else { return nil }
         if prior != nil {
             guard grants[scope]?.context === context, active(scope) else { throw CancellationError() }
         } else if minutes != 0 {
+            if authorization != nil {
+                guard grants.values.contains(where: {
+                    $0.context === context && ($0.deadline.map { $0 > now() } ?? true)
+                }) else { throw CancellationError() }
+            }
             // A reconnect or a background refresh must never extend the original deadline.
-            let deadline = minutes > 0 ? now().advanced(by: .seconds(minutes * 60)) : nil
+            let deadline = authorization?.deadline ?? (minutes > 0 ? now().advanced(by: .seconds(minutes * 60)) : nil)
             grants[scope] = Grant(account: account, context: context, deadline: deadline)
             scheduleExpiration()
         }
@@ -122,13 +130,17 @@ final class IdentityUnlockSession {
 
     func forget(account: String) {
         if pending?.account == account {
-            pending?.context.invalidate()
+            let context = pending?.context
             pending = nil
+            if let context, !grants.values.contains(where: { $0.context === context && $0.account != account }) {
+                context.invalidate()
+            }
         }
+        let removed = grants.values.filter { $0.account == account }.map(\.context)
         for (scope, grant) in grants where grant.account == account {
-            grant.context.invalidate()
             grants[scope] = nil
         }
+        for context in removed where !grants.values.contains(where: { $0.context === context }) { context.invalidate() }
         scheduleExpiration()
     }
 
