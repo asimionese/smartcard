@@ -17,6 +17,7 @@ import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
@@ -40,7 +41,7 @@ public final class ReleaseIdentityInstrumentation extends Instrumentation {
             check((getTargetContext().getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0,
                 "Optimized Release required");
             AccessibilityServiceInfo service = getUiAutomation().getServiceInfo();
-            service.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+            service.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
             getUiAutomation().setServiceInfo(service);
             getUiAutomation().grantRuntimePermission(pkg, Manifest.permission.CAMERA);
             // This isolated install has no user data. Exercise the normal navigation after disclosure.
@@ -56,7 +57,12 @@ public final class ReleaseIdentityInstrumentation extends Instrumentation {
             clickId("identity.manual");
             typeDate("identity.input.2", "29022000", "29 02 2000");
             typeDate("identity.input.3", "17122035", "17 12 2035");
-            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            for (AccessibilityWindowInfo window : getUiAutomation().getWindows()) {
+                if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+                    sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                    break;
+                }
+            }
             clickText(text("eidui_entry_change"));
             for (int i = 0; i < 2; i++) {
                 clickId("identity.camera");

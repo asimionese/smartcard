@@ -156,9 +156,15 @@ final class MobileIdentityPreview {
     /// A certificate with a missing or different holder cannot borrow another card's portrait.
     func matching(requiresHolder: Bool, holder: String?, certificate: Data? = nil) -> Copy? {
         let candidates = certificate.map { index.candidates(for: $0) }
-        let selected = copy.flatMap { current in
-            candidates.map { $0.contains(current.account) } ?? true ? current : nil
-        } ?? candidates?.compactMap { unlocked[$0] }.first
+        let selected: Copy?
+        if let copy, candidates.map({ $0.contains(copy.account) }) ?? true {
+            selected = copy
+        } else if let candidates, candidates.count == 1 {
+            selected = unlocked[candidates[0]]
+        } else {
+            // Unlocking every copy does not choose between unlinked documents.
+            selected = nil
+        }
         guard let copy = selected else { return nil }
         if let certificate {
             guard index.candidates(for: certificate).contains(copy.account),

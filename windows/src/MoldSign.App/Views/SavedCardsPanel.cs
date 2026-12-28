@@ -112,7 +112,7 @@ internal sealed class SavedCardsPanel : StackPanel
         content.Children.Add(DetailsRow(card, certificate));
         content.Children.Add(PinRow(card, certificate));
         var pinTarget = CardPinChangeTarget.Capture(AppState.Current.SelectedCard, _services.UsePhone, _services.IsDemo);
-        if (pinTarget is not null && certificate is not null && pinTarget.Certificate.Sha1 == card.Id &&
+        if (pinTarget is not null && certificate is not null && string.Equals(pinTarget.Certificate.Sha1, card.Id, StringComparison.OrdinalIgnoreCase) &&
             pinTarget.Certificate.Der.AsSpan().SequenceEqual(certificate.Der))
         {
             var change = new Button { Content = Loc.Get("PinChange_Title"), IsEnabled = !_services.IsOperationActive };

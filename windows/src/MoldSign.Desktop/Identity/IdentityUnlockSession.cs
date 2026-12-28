@@ -123,7 +123,7 @@ public sealed class IdentityUnlockSession
             }
             else if (Minutes != 0)
             {
-                if (authorization is not null && (!_grants.Values.Contains(authorization) || !Active(authorization)))
+                if (authorization is not null && (!_grants.ContainsValue(authorization) || !Active(authorization)))
                     throw new OperationCanceledException();
                 // A reconnect or a background refresh must never extend the original deadline.
                 grant.Deadline = authorization?.Deadline ?? (Minutes > 0 ? Clock + TimeSpan.FromMinutes(Minutes) : null);

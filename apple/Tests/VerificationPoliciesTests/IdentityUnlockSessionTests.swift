@@ -222,6 +222,21 @@ final class IdentityUnlockSessionTests: XCTestCase {
         try await read(session, first)
     }
 
+    func testRemovingTheSharedAuthorizationRejectsAnotherCardsLateRead() async throws {
+        let session = IdentityUnlockSession()
+        let original = try await read(session, first)
+        do {
+            _ = try await session.load(certificateDER: second, account: "second") { context, reused in
+                XCTAssertTrue(reused && context === original)
+                session.forget(account: "first")
+                return "late copy"
+            }
+            XCTFail("A removed authorization admitted another card's result")
+        } catch is CancellationError { }
+        XCTAssertFalse(session.isUnlocked)
+        XCTAssertFalse(session.contains(second))
+    }
+
     func testSilentRefreshNeverPromptsAfterExpiryOrOnAnotherAccount() async throws {
         let time = Time()
         let session = IdentityUnlockSession(minutes: 1, now: { time.now })

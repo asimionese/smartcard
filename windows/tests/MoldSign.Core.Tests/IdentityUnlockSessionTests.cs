@@ -233,4 +233,21 @@ public class IdentityUnlockSessionTests
         await Cancelled(() => session.LoadAsync([], "first", never));
         Assert.False(session.IsUnlocked);
     }
+
+    [Fact]
+    public async Task RemovingTheSharedConfirmationRejectsAnotherCardsLateRead()
+    {
+        var session = Create();
+        await Read(session, s_first);
+        byte[] late = [7, 7];
+        await Cancelled(() => session.LoadAsync(s_second, "second", (confirmed, _) =>
+        {
+            Assert.True(confirmed);
+            session.Forget("first");
+            return Task.FromResult<byte[]?>(late);
+        }));
+        Assert.Equal([0, 0], late);
+        Assert.False(session.IsUnlocked);
+        Assert.False(session.Contains(s_second));
+    }
 }

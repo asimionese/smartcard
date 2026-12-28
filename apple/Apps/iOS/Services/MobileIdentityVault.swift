@@ -154,6 +154,24 @@ struct MobileIdentityVault: Sendable {
         return index[reference] == "" || index.values.contains(reference)
     }
 
+    /// Collect only copies read under the caller's existing local authentication.
+    /// A missing requested copy never authorizes opening a different one instead.
+    static func unlockedCopies(account: String, accounts: [String], all: Bool,
+                               read: (String) throws -> Copy?) throws -> [Copy] {
+        try Task.checkCancellation()
+        guard let requested = try read(account) else { return [] }
+        try Task.checkCancellation()
+        guard all else { return [requested] }
+        var copies = [requested]
+        for other in accounts where other != account {
+            try Task.checkCancellation()
+            // A damaged optional copy must not prevent opening the requested card.
+            if let copy = try? read(other) { copies.append(copy) }
+        }
+        try Task.checkCancellation()
+        return copies
+    }
+
     #if os(iOS)
     private static let service = "md.moldsign.ios.document-copy"
     private static let mutations = NSLock()
@@ -280,17 +298,9 @@ struct MobileIdentityVault: Sendable {
         }
         try Task.checkCancellation()
         context.interactionNotAllowed = true
-        let requested = try readCopy(account: account, context: context)
-        guard let requested else { return [] }
-        guard all else { return [requested] }
-        var copies = [requested]
-        for other in accounts() where other != account {
-            try Task.checkCancellation()
-            // A damaged optional copy must not prevent opening the requested card.
-            if let copy = try? readCopy(account: other, context: context) { copies.append(copy) }
+        return try Self.unlockedCopies(account: account, accounts: all ? accounts() : [], all: all) { other in
+            try readCopy(account: other, context: context)
         }
-        try Task.checkCancellation()
-        return copies
     }
 
     private func readCopy(account: String, context: LAContext) throws -> Copy? {
