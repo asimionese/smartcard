@@ -84,7 +84,7 @@ public sealed partial class EPass2003Tests
             LosePinResponse = failure == "lost",
         };
         var card = Open(token, identity);
-        token.TamperMac = failure == "mac";
+        token.TamperMacOn = failure == "mac" ? "0C820181" : null;
         Assert.Throws<CardException>(() => card.Sign(Bytes("digestInfo"), failure == "wrong" ? "wrong" : SyntheticPin, identity.Certificate));
         Assert.Throws<CardException>(() => card.Sign(Bytes("digestInfo"), SyntheticPin, identity.Certificate));
         Assert.Equal(1, token.PinAttempts);

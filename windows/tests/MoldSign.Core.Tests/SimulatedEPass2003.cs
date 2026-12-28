@@ -107,6 +107,7 @@ internal sealed class SimulatedEPass2003(TestIdentity identity, EPass2003Cipher 
     internal bool LosePinResponse { get; set; }
     internal bool BadSignature { get; set; }
     internal bool TamperMac { get; set; }
+    internal string? TamperMacOn { get; set; }
     internal bool Blocked { get; set; }
 
     public void BeginExclusive(bool required)
@@ -208,7 +209,7 @@ internal sealed class SimulatedEPass2003(TestIdentity identity, EPass2003Cipher 
             [1, .. EPass2003Crypto.Crypt(Iso9797.Pad(plain, EPass2003Crypto.BlockSize(cipher)), _key, cipher)]);
         byte[] reply = [.. result, .. SecureChannel.BuildTlv(0x99, sw)];
         var tag = Mac(reply, _counter);
-        if (TamperMac) tag[0] ^= 1;
+        if (TamperMac || TamperMacOn == Hex.Encode(header)) tag[0] ^= 1;
         return [.. reply, .. SecureChannel.BuildTlv(0x8E, tag), .. sw];
     }
 
