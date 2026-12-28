@@ -15,6 +15,31 @@ import md.moldsign.app.R
 import md.moldsign.app.presentation.MainViewModel
 import md.moldsign.app.ui.components.ConnectionGuide
 import md.moldsign.core.WalletCard
+import md.moldsign.core.CertificateSummary
+
+/** The action always belongs to the currently selected insertion, never an offline copy. */
+@Composable
+internal fun CardPinChangeAction(vm: MainViewModel, certificate: CertificateSummary?, enabled: Boolean, tag: String) {
+    val status by vm.status.collectAsStateWithLifecycle()
+    val cards by vm.signCards.collectAsStateWithLifecycle()
+    val working by vm.working.collectAsStateWithLifecycle()
+    val target = cards.selected.reader?.takeIf {
+        certificate != null && it.certificate?.sha1Hex == certificate.sha1Hex &&
+            it.certificate?.der.contentEquals(certificate.der) && vm.isCurrentPinChangeCard(it)
+    }
+    var changing by remember { mutableStateOf<WalletCard?>(null) }
+    changing?.let {
+        ChangePinSheet(vm, it, selected = it == target, idle = enabled && !working && !status.busy) { changing = null }
+    }
+    if (target != null) {
+        OutlinedButton(onClick = { changing = target }, enabled = enabled && !working && !status.busy,
+            modifier = Modifier.fillMaxWidth().testTag(tag)) {
+            Icon(Icons.Outlined.Password, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.pin_change_title))
+        }
+    }
+}
 
 /** Help is shared between Sign and Settings and never requests an identity read. */
 @Composable

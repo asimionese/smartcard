@@ -135,7 +135,9 @@ struct MobileIdentityHome: View {
             }
             let vault = MobileIdentityVault()
             preview.check(model.mobileIdentityIndex(), certificate: certificate?.der) { account in
-                let result = try await vault.load(account: account, reason: L10n.text(.mobile_identity_unlock))
+                let result = try await preview.load(account: account) {
+                    try await vault.loadAll(account: account, reason: L10n.text(.mobile_identity_unlock))
+                }
                 try Task.checkCancellation()
                 guard vault.accounts().contains(account) else { return nil }
                 if let result { model.registerMobileIdentity(result) }

@@ -1,1 +1,1 @@
-Change the PIN of your eID using a local card reader. Swipe through saved cards on Sign and use clearer NFC guidance. Adds USB token profiles for ePass2003 and SafeNet, with separate PIN prompts and certificate selection. Improves browser signing and document handling.
+Unlock all available saved card photos and details with one Face ID or Touch ID check per session. Fixes date entry and clarifies card PIN changes versus PINs saved on this device. Experimental USB tokens are enabled by default, including upgrades.

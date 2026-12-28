@@ -289,16 +289,20 @@ the app rechecks the selected reader, insertion generation, exact certificate an
 Restoring a copy skips the travel document session and makes no new claim about chip integrity or freshness.
 Signing still requires the normal card, certificate and PIN checks.
 
-Only the Mac's saved photo and details can reuse a successful unlock. `IdentityUnlockSession` keeps an
-authenticated `LAContext` per exact signing certificate in memory. If the Mac still has a protected
+A local unlock covers the available saved photos and details. iPhone and iPad read their saved copies
+with one authenticated `LAContext` and keep the decoded copies only for the foreground session.
+Background, device lock or mode changes discard every copy; late authentication cannot reopen it.
+Signing PINs and approval to send a copy to another computer still require their own authentication.
+On the Mac, `IdentityUnlockSession` reuses the authenticated `LAContext` across saved copies while each
+read still requests its own protected Keychain account and validates its own exact certificate. If the Mac still has a protected
 copy but no public certificate, **Settings → Saved cards → Preview** can open that local copy after
-authentication. That authorization applies only to the selected Keychain account in Settings. A
-reader or paired phone cannot reuse it. Removing the card or disconnecting the phone discards the
+authentication. The same local authentication can open another saved copy, but it never establishes that a reader
+or paired phone holds a card. Each live presentation still checks the matching certificate and insertion. Removing the card or disconnecting the phone discards the
 corresponding decrypted preview. Reconnecting with the same certificate can
 reopen the protected Keychain item without a prompt. Reuse never extends the original deadline.
-Expiry closes the matching saved preview. Clearing the preview or forgetting the card revokes that
-card's authorization. All authorizations end on **Lock now**, a duration change, screen lock, sleep,
-user switch or quit. Signing and iPhone transfer approval remain independent of this authorization.
+Expiry closes the matching saved preview. Clearing the preview or forgetting the card removes that
+card's grant without invalidating other open saved copies. All authorizations end on **Lock now**, a duration change, screen lock, sleep,
+user switch or quit. Signing and iPhone transfer approval remain independent of this authorization. Modern Windows shares one Windows Hello confirmation across saved copies within the selected original timeout; it still reads and validates each copy separately. GNOME uses the unlocked Secret Service collection. Android retains its per-operation Keystore authentication and caches only already opened copies until screen lock.
 
 In Phone mode, unlocking a Mac copy requires local authentication and the matching certificate from the
 current authenticated session. A cached certificate while reconnecting cannot unlock or display a copy.

@@ -150,7 +150,7 @@ struct SavedCardPINsView: View {
 // never prompt for authentication or put a document field into preferences.
 private extension MobileIdentityPreview {
     func holder(for card: CardRecord) -> String? {
-        guard let copy, card.documentAccounts.contains(copy.account) else { return nil }
+        guard let copy = card.documentAccounts.compactMap({ cachedCopy(account: $0) }).first else { return nil }
         let document = copy.document
         return document.fullName ?? "\(document.surname) \(document.givenNames)"
     }
@@ -215,7 +215,7 @@ struct RegisteredMobileCardView: View {
                             }.accessibilityIdentifier("savedCard.read.\(id)")
                         }
                         ForEach(card.documentAccounts, id: \.self) { account in
-                            let visible = preview.copy?.account == account
+                            let visible = preview.cachedCopy(account: account) != nil
                             Button { viewer = CardViewer(source: .saved(account)) } label: {
                                 action(.card_photo_details, icon: visible ? "person.text.rectangle" : "lock",
                                        value: visible ? .card_short_view : .card_short_unlock,
@@ -226,14 +226,14 @@ struct RegisteredMobileCardView: View {
                     if !card.hasPIN, !model.demoMode, let certificate,
                        model.knownSigningCertificates.contains(where: { $0.der == certificate.der }) {
                         Button { pinRequest = MobilePINRequest(certificate: certificate) } label: {
-                            action(.ui_pin, icon: "key", value: .mobile_pin_set)
+                            action(.card_saved_pin_on_device, icon: "key", value: .mobile_pin_set)
                         }
                         .disabled(!model.canSaveMobilePIN(for: certificate))
                         .accessibilityIdentifier("savedCard.savePIN.\(id)")
                     } else {
                         LabeledContent {
                             Text(L10n.text(card.hasPIN ? .card_pin_saved : .card_pin_not_saved))
-                        } label: { rowTitle(.ui_pin, icon: "key") }
+                        } label: { rowTitle(.card_saved_pin_on_device, icon: "key") }
                     }
                     if let slot = model.pinChangeCard, let live = slot.certificate,
                        live.sha1Hex == id, model.demoMode || live.der == card.certificateDER {

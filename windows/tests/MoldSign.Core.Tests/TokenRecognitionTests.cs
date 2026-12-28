@@ -126,7 +126,7 @@ public class TokenRecognitionTests
             Assert.True(fresh.ExperimentalTokensEnabled);
             Assert.False(fresh.SafeNetClientEnabled);
             Assert.False(fresh.CryptoMateClientEnabled);
-            File.WriteAllText(path, """{"SafeNetClientEnabled":true,"CryptoMateClientEnabled":true}""");
+            File.WriteAllText(path, """{"ExperimentalTokensEnabled":false,"SafeNetClientEnabled":true,"CryptoMateClientEnabled":true}""");
             var older = store.Load<AppLikePreferences>();
             Assert.True(older.ExperimentalTokensEnabled);
             Assert.False(older.SafeNetClientEnabled);

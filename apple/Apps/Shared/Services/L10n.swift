@@ -1051,6 +1051,7 @@ enum L10n {
         case identity_camera_intro
         case home_card_saved
         case home_card_insert
+        case card_saved_pin_on_device
     }
     static func text(_ key: Key, _ arguments: CVarArg...) -> String {
         let preference = AppPreferencesStore.defaults.string(forKey: "appLanguage") ?? "system"

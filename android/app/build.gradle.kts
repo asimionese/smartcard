@@ -8,6 +8,7 @@ plugins {
 // Both editions share the browser, authentication flow and application ID. Keep packages
 // separate and include an edition marker so the uploader can reject the wrong artifact.
 val appGallery = providers.gradleProperty("appGallery").orNull == "true"
+val optimizedTestInstall = providers.gradleProperty("optimizedTestInstall").orNull == "true"
 if (appGallery) layout.buildDirectory = layout.projectDirectory.dir("build/appgallery")
 
 android {
@@ -24,7 +25,8 @@ android {
     }
 
     defaultConfig {
-        testInstrumentationRunner = "md.moldsign.app.FileProtectionInstrumentation"
+        testInstrumentationRunner = if (optimizedTestInstall) "md.moldsign.app.ReleaseIdentityInstrumentation"
+            else "md.moldsign.app.FileProtectionInstrumentation"
         applicationId = "md.esemnbun.app"   // public ID (D-07); the Kotlin namespace keeps the codename
         minSdk = 26
         targetSdk = 36
@@ -36,9 +38,11 @@ android {
             "BUILD_NUMBER must be a positive whole number no greater than 2100000000"
         }
         versionCode = buildNumber?.toInt() ?: 2
-        versionName = "0.2.25"
+        versionName = "0.2.26"
         manifestPlaceholders["appLabel"] = "@string/app_name"
     }
+
+    testBuildType = if (optimizedTestInstall) "release" else "debug"
 
     buildTypes {
         debug {
@@ -53,7 +57,14 @@ android {
             // AND-10: shrink, optimize and obfuscate the Play release; signing stays in the package script.
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Exercise the optimized code on a physical phone without replacing
+            // its Play-signed app or touching its saved cards and PINs.
+            if (optimizedTestInstall) {
+                applicationIdSuffix = ".nfctest"
+                signingConfig = signingConfigs.getByName("debug")
+                manifestPlaceholders["appLabel"] = "@string/nfc_test_app_name"
+            }
         }
     }
 
@@ -61,7 +72,14 @@ android {
         getByName("main").assets.srcDir(if (appGallery) "src/appgallery/assets" else "src/standard/assets")
         getByName("main").kotlin.srcDir("src/embeddedBrowser/kotlin")
         getByName("test").kotlin.srcDir("src/testEmbeddedBrowser/kotlin")
-        getByName("androidTest").kotlin.srcDir("src/androidTestEmbeddedBrowser/kotlin")
+        getByName("androidTest").apply {
+            if (optimizedTestInstall) {
+                // An Android-only driver talks to the optimized app through its
+                // actual UI. It never links against app/Kotlin symbols that R8 renames.
+                java.setSrcDirs(listOf("src/optimizedAndroidTest/java"))
+                kotlin.setSrcDirs(emptyList<String>())
+            } else kotlin.srcDir("src/androidTestEmbeddedBrowser/kotlin")
+        }
     }
 
     testCoverage { jacocoVersion = libs.versions.jacoco.get() }

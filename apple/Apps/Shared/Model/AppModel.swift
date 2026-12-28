@@ -1576,7 +1576,13 @@ final class AppModel {
         #endif
         let defaults = AppPreferencesStore.defaults
         let savedTokens = defaults.object(forKey: "experimentalTokensEnabled") as? Bool
-        let tokens = savedTokens ?? true
+        if savedTokens != true {
+            defaults.set(false, forKey: "safeNetClientEnabled")
+            defaults.set(false, forKey: "cryptoMateClientEnabled")
+        }
+        let tokens = defaults.integer(forKey: "nativeTokenDefaultsVersion") >= 1 ? savedTokens ?? true : true
+        defaults.set(tokens, forKey: "experimentalTokensEnabled")
+        defaults.set(1, forKey: "nativeTokenDefaultsVersion")
         experimentalTokens = tokens
         service.experimentalTokens = tokens
         #if os(macOS)

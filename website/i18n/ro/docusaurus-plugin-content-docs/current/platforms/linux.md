@@ -27,7 +27,7 @@ Instalează pachetul desktop x86-64 pentru distribuția ta din [Descărcări](/d
 
 Sistemul necesită PC/SC și un driver CCID. Ubuntu: `sudo apt install pcscd libccid`. Fedora: `sudo dnf install pcsc-lite pcsc-lite-ccid`. Activează socketul cu `sudo systemctl enable --now pcscd.socket`. Rulează aplicația în sesiunea grafică; politica de acces prin SSH poate fi diferită.
 
-**Cerințe minime pentru descărcările 0.2.25 x86-64**
+**Cerințe minime pentru descărcările 0.2.26 x86-64**
 
 | Ediție | Sistem sau mediu de execuție minim |
 | --- | --- |
@@ -38,4 +38,4 @@ Sistemul necesită PC/SC și un driver CCID. Ubuntu: `sudo apt install pcscd lib
 | Depozitul Arch pentru CLI al proiectului | glibc 2.39+ |
 | Aplicație desktop Flatpak | Flatpak și mediul de execuție GNOME 51, plus PC/SC pe gazdă. Versiunea minimă a distribuției gazdă nu a fost verificată. |
 
-Toate descărcările Linux publicate sunt doar x86-64. Acestea sunt cerințele pachetelor și bibliotecilor verificate în descărcările publicate 0.2.25, nu o listă de teste pentru fiecare versiune de distribuție. Compilarea din surse poate avea alte cerințe.
+Toate descărcările Linux publicate sunt doar x86-64. Acestea sunt cerințele pachetelor și bibliotecilor verificate în descărcările publicate 0.2.26, nu o listă de teste pentru fiecare versiune de distribuție. Compilarea din surse poate avea alte cerințe.

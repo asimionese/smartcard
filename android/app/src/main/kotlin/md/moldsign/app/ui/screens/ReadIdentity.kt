@@ -32,7 +32,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -321,12 +323,14 @@ private fun ActionText(icon: ImageVector, text: Int) {
 @Composable
 private fun InputRow(index: Int, label: Int, value: String, hint: Int, showHint: Boolean, onFocus: (Int) -> Unit, onChange: (String) -> Unit) {
     val date = index != 1
+    // Keep the IME's selection when separators are inserted. The String overload
+    // cannot map its old cursor into rewritten text and can insert digits backwards.
+    var editing by remember(index) { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     OutlinedTextField(
-        value = value,
+        value = editing,
         onValueChange = { input ->
-            onChange(if (date) input.filter { it in '0'..'9' }.take(8).chunked(2).mapIndexed { i, part ->
-                if (i == 1 || i == 2) " $part" else part
-            }.joinToString("") else input.uppercase(Locale.ROOT).filter { it in 'A'..'Z' || it in '0'..'9' }.take(9))
+            editing = identityInput(input, date)
+            if (editing.text != value) onChange(editing.text)
         },
         leadingIcon = { NumberBadge(index) },
         label = { Text(stringResource(label)) },
@@ -341,6 +345,25 @@ private fun InputRow(index: Int, label: Int, value: String, hint: Int, showHint:
             .onFocusChanged { if (it.isFocused) onFocus(index) },
         singleLine = true,
     )
+}
+
+/** Map both ends of a selection through filtering and DD MM YYYY formatting. */
+internal fun identityInput(input: TextFieldValue, date: Boolean): TextFieldValue {
+    fun accepted(c: Char) = c in '0'..'9' || (!date && c.uppercaseChar() in 'A'..'Z')
+    val limit = if (date) 8 else 9
+    val raw = input.text.filter(::accepted).take(limit).uppercase(Locale.ROOT)
+    val text = if (date) listOf(raw.take(2), raw.drop(2).take(2), raw.drop(4))
+        .filter(String::isNotEmpty).joinToString(" ") else raw
+    fun offset(position: Int): Int {
+        val count = input.text.take(position).count(::accepted).coerceAtMost(limit)
+        val afterSeparator = date && count in setOf(2, 4) && count < raw.length && position > 0 &&
+            !accepted(input.text[position - 1])
+        return (count + if (date) (if (count > 2) 1 else 0) + (if (count > 4) 1 else 0) +
+            (if (afterSeparator) 1 else 0) else 0)
+            .coerceAtMost(text.length)
+    }
+    return input.copy(text = text, selection = TextRange(offset(input.selection.start), offset(input.selection.end)),
+        composition = input.composition?.let { TextRange(offset(it.start), offset(it.end)) })
 }
 
 @Composable

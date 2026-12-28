@@ -65,6 +65,61 @@ final class MobileIdentityVaultTests: XCTestCase {
         XCTAssertNil(payload.range(of: certificate))
     }
 
+    func testAuthenticatedCollectionReadsEachCopyOnceAndSkipsDamagedOptionalCopies() throws {
+        let first = MobileIdentityVault.Copy(try example())
+        let second = MobileIdentityVault.Copy(try example(second: true))
+        var reads = [String]()
+        let copies = try MobileIdentityVault.unlockedCopies(account: first.account,
+            accounts: [second.account, "damaged", first.account, "missing"], all: true) { account in
+            reads.append(account)
+            switch account {
+            case first.account: return first
+            case second.account: return second
+            case "damaged": throw MobileIdentityVault.Failure.invalidCopy
+            default: return nil
+            }
+        }
+        XCTAssertEqual(reads, [first.account, second.account, "damaged", "missing"])
+        XCTAssertEqual(copies.map(\.account), [first.account, second.account])
+        XCTAssertEqual(copies[1].document.documentNumber, second.document.documentNumber)
+    }
+
+    func testAuthenticatedCollectionRequiresRequestedCopyAndKeepsTransfersIndependent() throws {
+        let first = MobileIdentityVault.Copy(try example())
+        for all in [false, true] {
+            var reads = [String]()
+            let missing = try MobileIdentityVault.unlockedCopies(account: first.account, accounts: ["other"], all: all) {
+                reads.append($0)
+                return nil
+            }
+            XCTAssertTrue(missing.isEmpty)
+            XCTAssertEqual(reads, [first.account])
+            XCTAssertThrowsError(try MobileIdentityVault.unlockedCopies(account: first.account,
+                accounts: ["other"], all: all) { _ in throw MobileIdentityVault.Failure.unavailable })
+        }
+        var reads = [String]()
+        let transfer = try MobileIdentityVault.unlockedCopies(account: first.account, accounts: ["other"], all: false) {
+            reads.append($0)
+            return first
+        }
+        XCTAssertEqual(reads, [first.account])
+        XCTAssertEqual(transfer.map(\.account), [first.account])
+    }
+
+    func testAuthenticatedCollectionDiscardsResultsAfterTaskCancellation() async throws {
+        let first = MobileIdentityVault.Copy(try example())
+        let task = Task {
+            try MobileIdentityVault.unlockedCopies(account: first.account, accounts: ["other"], all: true) { account in
+                if account == "other" { withUnsafeCurrentTask { $0?.cancel() } }
+                return first
+            }
+        }
+        do {
+            _ = try await task.value
+            XCTFail("Cancelled authentication returned saved copies")
+        } catch is CancellationError { }
+    }
+
     func testOlderCertificateBoundCopiesStillOpenOnlyOnTheirOwnAccount() throws {
         let doc = try example()
         var payload = Data([1, UInt8(certificate.count >> 8), UInt8(certificate.count & 255)])
@@ -475,6 +530,68 @@ final class MobileIdentityVaultTests: XCTestCase {
         XCTAssertNil(preview.copy)
         XCTAssertTrue(preview.accounts.isEmpty)
         XCTAssertFalse(preview.checkedAccounts)
+    }
+
+    @MainActor
+    func testOneLocalUnlockMakesAllAvailableCopiesVisibleUntilTheSessionEnds() async throws {
+        let preview = MobileIdentityPreview()
+        let first = MobileIdentityVault.Copy(try example())
+        let second = MobileIdentityVault.Copy(try example(second: true))
+        preview.refresh([first.account, second.account])
+        var authentications = 0
+        let opened = try await preview.load(account: first.account) {
+            authentications += 1
+            return [first, second]
+        }
+        XCTAssertEqual(opened?.account, first.account)
+        let other = try await preview.load(account: second.account) {
+            XCTFail("Switching cards must not request Face ID again")
+            return []
+        }
+        XCTAssertEqual(other?.account, second.account)
+        XCTAssertEqual(authentications, 1)
+        preview.refresh([second.account])
+        XCTAssertNil(preview.cachedCopy(account: first.account))
+        XCTAssertNotNil(preview.cachedCopy(account: second.account))
+        preview.clear()
+        XCTAssertNil(preview.cachedCopy(account: second.account))
+        preview.refresh([second.account])
+        _ = try await preview.load(account: second.account) {
+            authentications += 1
+            return [second]
+        }
+        XCTAssertEqual(authentications, 2)
+    }
+
+    @MainActor
+    func testLockRejectsALateBatchUnlock() async throws {
+        let preview = MobileIdentityPreview()
+        let copy = MobileIdentityVault.Copy(try example())
+        preview.refresh([copy.account])
+        do {
+            _ = try await preview.load(account: copy.account) {
+                preview.clear()
+                return [copy]
+            }
+            XCTFail("A late authentication must not reopen locked details")
+        } catch is CancellationError { }
+        XCTAssertNil(preview.cachedCopy(account: copy.account))
+    }
+
+    @MainActor
+    func testBatchUnlockKeepsEachCardsBindingAndDoesNotGuessAmongUnlinkedCopies() async throws {
+        let first = MobileIdentityVault.Copy(try example(idnp: "0000000000000"))
+        let second = MobileIdentityVault.Copy(try example(second: true, idnp: "0000000000000"))
+        let firstCertificate = sharingCertificate(), secondCertificate = sharingCertificate(serial: 2)
+        let preview = MobileIdentityPreview()
+        preview.refresh(MobileIdentityIndex([first.account: MobileIdentityVault.account(for: firstCertificate),
+                                              second.account: MobileIdentityVault.account(for: secondCertificate)],
+                                             certificates: [firstCertificate, secondCertificate]))
+        _ = try await preview.load(account: first.account) { [first, second] }
+        XCTAssertEqual(preview.matching(requiresHolder: true, holder: "0000000000000", certificate: firstCertificate)?.account, first.account)
+        XCTAssertEqual(preview.matching(requiresHolder: true, holder: "0000000000000", certificate: secondCertificate)?.account, second.account)
+        preview.refresh(MobileIdentityIndex([first.account: "", second.account: ""], certificates: [firstCertificate]))
+        XCTAssertNil(preview.matching(requiresHolder: true, holder: "0000000000000", certificate: firstCertificate))
     }
 
     @MainActor

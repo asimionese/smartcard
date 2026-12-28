@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -171,7 +173,7 @@ private fun CardDialog(vm: MainViewModel, initialId: String?, startReading: Bool
     val card = cards.find { it.sha1Hex == selected }
     Dialog(onDismissRequest = onDismiss, properties = secureDialog) {
         IdentityDialogBars()
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
             Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 608.dp).fillMaxSize().padding(horizontal = 16.dp)) {
                     if (reading) {
@@ -257,6 +259,7 @@ private fun ColumnScope.ManageCard(vm: MainViewModel, card: CertificateSummary, 
         }
         if (busy) CircularProgressIndicator()
         if (error != 0) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+        CardPinChangeAction(vm, card, enabled, "saved_card_change_pin")
         if (document != null) {
             IdentityPreview(document, saved = true)
         } else if (id !in photos) {

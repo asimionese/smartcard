@@ -113,16 +113,16 @@ public class IdentityUnlockSessionTests
     }
 
     [Fact]
-    public async Task OneCardsConfirmationNeverCoversAnother()
+    public async Task OneConfirmationCoversSavedDetailsAndKeepsTheOriginalDeadline()
     {
         var session = Create();
         await Read(session, s_first);
-        Assert.False(await Read(session, s_second));   // same account, another certificate
+        Assert.True(await Read(session, s_second)); // each read still names its own certificate and account
         session.Forget("first");
         Assert.False(session.Contains(s_first));
         Assert.False(session.Contains(s_second));
 
-        // Neither does a copy opened in Settings, whose time runs separately.
+        // A saved copy shares confirmation, but silent reads still need their own established scope.
         session = Create(1);
         List<string> expired = [];
         session.LocalCopyExpired += expired.Add;
@@ -135,12 +135,13 @@ public class IdentityUnlockSessionTests
         Assert.False(await Local());
         await Cancelled(() => Read(session, s_first, silent: true));
         _time.Advance(30);
-        Assert.False(await Read(session, s_first));
+        Assert.True(await Read(session, s_first));
         Assert.True(await Local());
         _time.Advance(30);
         session.ExpireDue();
         Assert.Equal(["first"], expired);
-        Assert.True(await Read(session, s_first));
+        Assert.False(session.IsUnlocked);
+        Assert.False(await Read(session, s_first));
         session.Forget("first");
         Assert.False(session.IsUnlocked);
     }
@@ -231,5 +232,22 @@ public class IdentityUnlockSessionTests
         await Cancelled(() => session.LoadAsync(s_first, "first", never, silent: true));
         await Cancelled(() => session.LoadAsync([], "first", never));
         Assert.False(session.IsUnlocked);
+    }
+
+    [Fact]
+    public async Task RemovingTheSharedConfirmationRejectsAnotherCardsLateRead()
+    {
+        var session = Create();
+        await Read(session, s_first);
+        byte[] late = [7, 7];
+        await Cancelled(() => session.LoadAsync(s_second, "second", (confirmed, _) =>
+        {
+            Assert.True(confirmed);
+            session.Forget("first");
+            return Task.FromResult<byte[]?>(late);
+        }));
+        Assert.Equal([0, 0], late);
+        Assert.False(session.IsUnlocked);
+        Assert.False(session.Contains(s_second));
     }
 }

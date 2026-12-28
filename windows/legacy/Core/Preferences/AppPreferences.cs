@@ -14,6 +14,7 @@ public sealed class AppPreferences
     [DataMember] public bool OpenOnCard { get; set; }
     [DataMember] public string OutputDirectory { get; set; } = DefaultOutput;
     private bool? _experimentalTokens;
+    [DataMember] public int NativeTokenDefaultsVersion { get; set; } = 1;
     [DataMember] public bool ExperimentalTokens
     {
         get => _experimentalTokens ?? true;
@@ -27,6 +28,8 @@ public sealed class AppPreferences
     {
         // DataContractSerializer skips initializers. A missing USB switch enables native drivers only.
         if (_experimentalTokens != true) SafeNetClient = CryptoMateClient = false;
+        if (NativeTokenDefaultsVersion < 1) ExperimentalTokens = true;
+        NativeTokenDefaultsVersion = 1;
     }
 
     [DataMember] public bool VisibleStamp { get; set; }

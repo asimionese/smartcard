@@ -27,6 +27,7 @@ public class DesktopPreferences : IJsonOnDeserialized
     /// <summary>The diagnostic log is on (spec/diagnostics.md §1, <see cref="AppDiagnostics"/>).</summary>
     public bool DiagnosticLogEnabled { get; set; }
     private bool? _experimentalTokensEnabled;
+    public int NativeTokenDefaultsVersion { get; set; }
     /// <summary>Native USB signing profiles are available until the user turns them off.</summary>
     public bool ExperimentalTokensEnabled
     {
@@ -40,6 +41,8 @@ public class DesktopPreferences : IJsonOnDeserialized
     {
         // Older settings without the USB switch must never grant access to an installed client.
         if (_experimentalTokensEnabled != true) SafeNetClientEnabled = CryptoMateClientEnabled = false;
+        if (NativeTokenDefaultsVersion < 1) ExperimentalTokensEnabled = true;
+        NativeTokenDefaultsVersion = 1;
     }
 
     [JsonIgnore]
@@ -67,6 +70,7 @@ public sealed class DesktopPreferenceStore(string path)
 
     public void Save(DesktopPreferences preferences)
     {
+        preferences.NativeTokenDefaultsVersion = 1;
         var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
         var temporary = Path.Combine(directory, $".settings-{Guid.NewGuid():N}.tmp");

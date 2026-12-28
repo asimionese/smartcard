@@ -2448,19 +2448,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schimbă PIN-ul"
+            "value": "Schimbă PIN-ul cardului"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change PIN"
+            "value": "Change card PIN"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сменить PIN-код"
+            "value": "Изменить ПИН карты"
           }
         }
       }
@@ -2470,19 +2470,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN-ul nou înlocuiește PIN-ul actual al cardului din cititor. Ține cardul în cititor până la final."
+            "value": "Schimbă PIN-ul stocat pe cardul fizic. Păstrează cardul în cititor până la final. Salvarea sau ștergerea unui PIN pe acest dispozitiv este o acțiune separată."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The new PIN replaces the current PIN of the card in the reader. Keep the card in the reader until the end."
+            "value": "Changes the PIN stored on the physical card. Keep the card in the reader until finished. Saving or removing a PIN on this device is a separate action."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Новый PIN-код заменяет текущий PIN-код карты в считывателе. Не вынимайте карту до окончания."
+            "value": "Изменяет ПИН на физической карте. Не вынимайте карту из считывателя до завершения. Сохранение или удаление ПИН на этом устройстве — отдельное действие."
           }
         }
       }
@@ -2492,19 +2492,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN-ul actual"
+            "value": "PIN-ul actual al cardului"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Current PIN"
+            "value": "Current card PIN"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текущий PIN-код"
+            "value": "Текущий ПИН карты"
           }
         }
       }
@@ -2514,19 +2514,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN-ul nou (8 cifre)"
+            "value": "Noul PIN al cardului (8 cifre)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New PIN (8 digits)"
+            "value": "New card PIN (8 digits)"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Новый PIN-код (8 цифр)"
+            "value": "Новый ПИН карты (8 цифр)"
           }
         }
       }
@@ -2536,19 +2536,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repetă PIN-ul nou"
+            "value": "Repetă noul PIN al cardului"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repeat the new PIN"
+            "value": "Repeat new card PIN"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Повторите новый PIN-код"
+            "value": "Повторите новый ПИН карты"
           }
         }
       }
@@ -19322,19 +19322,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN pentru semnare"
+            "value": "PIN salvat pe dispozitiv"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signing PIN"
+            "value": "PIN saved on this device"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN для подписи"
+            "value": "ПИН на этом устройстве"
           }
         }
       }
@@ -19410,19 +19410,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "La următoarea semnare vei introduce PIN-ul. Celelalte date salvate rămân în Portchei."
+            "value": "Șterge doar copia PIN-ului salvată pe acest dispozitiv. PIN-ul cardului nu se schimbă. Îl vei introduce la următoarea semnare."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You’ll enter your PIN next time you sign. Other saved card data stays in Keychain."
+            "value": "Removes only the PIN saved on this device. The card PIN stays the same. You will enter it the next time you sign."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "При следующем подписании введите PIN. Остальные данные карты останутся в Связке ключей."
+            "value": "Удаляет только ПИН, сохранённый на этом устройстве. ПИН карты не меняется. При следующем подписании его нужно будет ввести."
           }
         }
       }
@@ -19454,19 +19454,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvează PIN-ul"
+            "value": "Salvează PIN-ul pe dispozitiv"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save PIN"
+            "value": "Save PIN on device"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сохранить PIN-код"
+            "value": "Сохранить ПИН на устройстве"
           }
         }
       }
@@ -19586,19 +19586,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setează PIN-ul"
+            "value": "Salvează PIN-ul pe dispozitiv"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save PIN"
+            "value": "Save PIN on device"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сохранить PIN-код"
+            "value": "Сохранить ПИН на устройстве"
           }
         }
       }
@@ -19608,19 +19608,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Introdu PIN-ul pe care îl folosești deja la semnare. Se salvează în Portchei doar pe acest dispozitiv. PIN-ul de pe card rămâne neschimbat."
+            "value": "Introdu PIN-ul de semnare existent al cardului. Se salvează doar pe acest dispozitiv și va fi verificat de card când semnezi. Această acțiune nu schimbă PIN-ul cardului."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter this card’s existing signing PIN. Keychain saves it only on this device. The card checks it when you sign."
+            "value": "Enter the card’s existing signing PIN. It is saved only on this device and checked by the card when you sign. This does not change the card PIN."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Введите действующий PIN-код подписи этой карты. Он сохраняется в Связке ключей только на этом устройстве. Карта проверит его при подписании."
+            "value": "Введите существующий ПИН подписи карты. Он сохраняется только на этом устройстве и проверяется картой при подписании. Это не изменяет ПИН карты."
           }
         }
       }
@@ -19674,19 +19674,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN-ul se păstrează în Portchei pe acest Mac. Cardul îl verifică doar la semnare. Îl poți șterge din secțiunea Card."
+            "value": "Introdu PIN-ul de semnare existent al cardului. Se salvează doar pe acest dispozitiv și va fi verificat de card când semnezi. Această acțiune nu schimbă PIN-ul cardului."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac saves the PIN in Keychain for this card. The card checks it only when you sign. You can delete it in Card."
+            "value": "Enter the card’s existing signing PIN. It is saved only on this device and checked by the card when you sign. This does not change the card PIN."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN-код сохраняется в Связке ключей на этом Mac. Карта проверяет его только при подписании. Удалить его можно в разделе «Карта»."
+            "value": "Введите существующий ПИН подписи карты. Он сохраняется только на этом устройстве и проверяется картой при подписании. Это не изменяет ПИН карты."
           }
         }
       }
@@ -19768,13 +19768,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete saved PIN"
+            "value": "Remove saved PIN"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить сохранённый PIN-код"
+            "value": "Удалить сохранённый ПИН"
           }
         }
       }
@@ -23053,6 +23053,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вставьте эту карту в считыватель"
+          }
+        }
+      }
+    },
+    "card_saved_pin_on_device": {
+      "localizations": {
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN salvat pe dispozitiv"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN saved on this device"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПИН на этом устройстве"
           }
         }
       }

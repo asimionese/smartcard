@@ -112,7 +112,14 @@ internal fun IdentityCamera(onScan: (IdentityScan) -> Unit, onFailure: () -> Uni
             .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(resolution).build())
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         val main = ContextCompat.getMainExecutor(context)
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val recognizer = try {
+            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        } catch (_: Exception) {
+            // Initialization can fail before the asynchronous camera listener.
+            // Keep manual entry and the photo picker available instead of crashing.
+            failure()
+            return@DisposableEffect onDispose { }
+        }
         val camera = ProcessCameraProvider.getInstance(context)
         camera.addListener({
             if (active) {
